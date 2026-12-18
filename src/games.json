@@ -1,0 +1,65 @@
+{
+  "games": {
+    "8737899170": {
+      "name": "Pet Simulator 99",
+      "features": [
+        { "kind": "info", "name": "Catatan", "text": "Nama remote bisa berubah, pakai Dump kalau nggak ngefek" },
+        { "kind": "remote", "name": "Auto Breakable", "remote": "Breakables_use", "interval": 0.35 },
+        { "kind": "prompt", "name": "Auto Pickup", "match": "pickup", "interval": 0.4 }
+      ]
+    },
+    "126884695634066": {
+      "name": "Grow a Garden",
+      "features": [
+        { "kind": "prompt", "name": "Auto Harvest", "match": "harvest", "interval": 0.3 },
+        { "kind": "prompt", "name": "Auto Plant", "match": "plant", "interval": 0.5 },
+        { "kind": "remote", "name": "Auto Sell", "remote": "Sell", "interval": 1.5 }
+      ]
+    },
+    "109983668079237": {
+      "name": "Steal a Brainrot",
+      "features": [
+        { "kind": "prompt", "name": "Auto Steal", "match": "steal", "interval": 0.25 },
+        { "kind": "prompt", "name": "Auto Buy", "match": "buy", "interval": 0.6 },
+        { "kind": "prompt", "name": "Auto Collect", "match": "collect", "interval": 0.4 }
+      ]
+    },
+    "15532962292": {
+      "name": "Sol's RNG",
+      "features": [
+        { "kind": "remote", "name": "Auto Roll", "remote": "Roll", "interval": 0.35 },
+        { "kind": "remote", "name": "Auto Equip", "remote": "Equip", "interval": 2 }
+      ]
+    },
+    "142823291": {
+      "name": "Murder Mystery 2",
+      "features": [
+        { "kind": "prompt", "name": "Auto Coin", "match": "coin", "interval": 0.4 },
+        { "kind": "tp", "name": "TP ke Coin", "match": "coin", "interval": 0.6 }
+      ]
+    },
+    "2753915549": {
+      "name": "Blox Fruits",
+      "features": [
+        { "kind": "remote", "name": "Fast Attack", "remote": "CommF_", "func": true, "args": [""], "interval": 0.12 },
+        { "kind": "tp", "name": "TP ke Chest", "match": "chest", "interval": 0.6 },
+        { "kind": "tp", "name": "TP ke Musuh", "match": "HumanoidRootPart", "interval": 0.5 }
+      ]
+    },
+    "6516141723": { "name": "Doors", "features": [
+      { "kind": "prompt", "name": "Auto Interact", "match": "", "interval": 0.3 }
+    ] },
+    "6872265039": { "name": "BedWars", "features": [
+      { "kind": "prompt", "name": "Auto Beli/Upgrade", "match": "", "interval": 0.8 }
+    ] },
+    "920587237": { "name": "Adopt Me", "features": [
+      { "kind": "prompt", "name": "Auto Interact", "match": "", "interval": 0.4 }
+    ] }
+  },
+  "hints": {
+    "doors": "doors",
+    "bedwars": "bedwars",
+    "adopt me": "adopt-me",
+    "bloxburg": "bloxburg"
+  }
+}
