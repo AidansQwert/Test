@@ -26,6 +26,55 @@ local UI_SRC = {
 }
 
 local Games = {
+    [4924922222] = { name = "Brookhaven", features = { { kind = "prompt", name = "Auto Interact", match = "", interval = 0.5 } } },
+    [606849621]  = { name = "Jailbreak", features = { { kind = "prompt", name = "Auto Interact", match = "", interval = 0.4 } } },
+    [286090429]  = { name = "Arsenal", features = { { kind = "prompt", name = "Auto Interact", match = "", interval = 0.4 } } },
+    [292439477]  = { name = "Phantom Forces", features = { { kind = "prompt", name = "Auto Interact", match = "", interval = 0.5 } } },
+    [189707]     = { name = "Natural Disaster Survival", features = { { kind = "prompt", name = "Auto Interact", match = "", interval = 0.5 } } },
+    [192800]     = { name = "Work at a Pizza Place", features = { { kind = "prompt", name = "Auto Interact", match = "", interval = 0.5 } } },
+    [3707318666] = { name = "MeepCity", features = { { kind = "prompt", name = "Auto Interact", match = "", interval = 0.6 } } },
+    [185655149]  = { name = "Bloxburg", features = { { kind = "prompt", name = "Auto Interact", match = "", interval = 0.6 } } },
+    [3260590327] = { name = "Tower Defense Sim", features = { { kind = "prompt", name = "Auto Interact", match = "", interval = 0.6 } } },
+    [1537690962] = { name = "Bee Swarm Simulator", features = {
+        { kind = "prompt", name = "Auto Collect", match = "collect", interval = 0.3 },
+        { kind = "prompt", name = "Auto Interact", match = "", interval = 0.8 },
+    } },
+    [6284583030] = { name = "Pet Simulator X", features = {
+        { kind = "prompt", name = "Auto Pickup", match = "", interval = 0.4 },
+        { kind = "tp", name = "TP ke Coin", match = "coin", interval = 0.6 },
+    } },
+    [14552739232] = { name = "Toilet Tower Defense", features = { { kind = "prompt", name = "Auto Interact", match = "", interval = 0.6 } } },
+    [654732683]  = { name = "Car Crushers 2", features = { { kind = "prompt", name = "Auto Interact", match = "", interval = 0.5 } } },
+    [459860277]  = { name = "Criminality", features = { { kind = "prompt", name = "Auto Interact", match = "", interval = 0.4 } } },
+    [258258996]  = { name = "Miner's Haven", features = { { kind = "prompt", name = "Auto Interact", match = "", interval = 0.6 } } },
+    [69184822]   = { name = "Theme Park Tycoon 2", features = { { kind = "prompt", name = "Auto Interact", match = "", interval = 0.6 } } },
+    [183364845]  = { name = "Speed Run 4", features = { { kind = "prompt", name = "Auto Interact", match = "", interval = 0.5 } } },
+    [1224212277] = { name = "Mad City", features = { { kind = "prompt", name = "Auto Interact", match = "", interval = 0.5 } } },
+    [4490140733] = { name = "My Restaurant", features = { { kind = "prompt", name = "Auto Interact", match = "", interval = 0.6 } } },
+    [107646227453553] = { name = "Blue Lock Rivals", features = {
+        { kind = "prompt", name = "Auto Interact", match = "", interval = 0.5 },
+        { kind = "tp", name = "TP ke Ball", match = "ball", interval = 0.5 },
+    } },
+    [79546208666878] = { name = "Anime Vanguards", features = {
+        { kind = "prompt", name = "Auto Interact", match = "", interval = 0.6 },
+        { kind = "remote", name = "Auto Summon", remote = "Summon", interval = 2 },
+    } },
+    [128886352831272] = { name = "Jujutsu Shenanigans", features = {
+        { kind = "prompt", name = "Auto Interact", match = "", interval = 0.5 },
+    } },
+    [121864768366944] = { name = "Arm Wrestle Simulator", features = {
+        { kind = "prompt", name = "Auto Train", match = "train", interval = 0.3 },
+    } },
+    [5102749774] = { name = "Clicker Simulator", features = {
+        { kind = "remote", name = "Auto Click", remote = "Click", interval = 0.2 },
+        { kind = "prompt", name = "Auto Interact", match = "", interval = 0.6 },
+    } },
+    [5248937545] = { name = "Restaurant Tycoon 2", features = { { kind = "prompt", name = "Auto Interact", match = "", interval = 0.6 } } },
+    [2753915549] = { name = "Blox Fruits", features = {
+        { kind = "remote", name = "Fast Attack", remote = "CommF_", func = true, args = { "" }, interval = 0.12 },
+        { kind = "tp", name = "TP ke Chest", match = "chest", interval = 0.6 },
+        { kind = "tp", name = "TP ke Buah", match = "Fruit", interval = 0.8 },
+    } },
     [8737899170] = { name = "Pet Simulator 99", features = {
         { kind = "remote", name = "Auto Breakable", remote = "Breakables_use", interval = 0.35 },
         { kind = "prompt", name = "Auto Pickup", match = "pickup", interval = 0.4 },
