@@ -83,11 +83,11 @@
   var keyField = $("keyField"), codeEl = $("code"), scriptWrap = $("scriptWrap");
   var data = null, mode = "loader";
 
-  var hwid = localStorage.getItem("esp_hwid");
-  if (!hwid) {
-    hwid = Array.from(crypto.getRandomValues(new Uint8Array(8)))
-      .map(function (b) { return b.toString(16).padStart(2, "0"); }).join("");
-    localStorage.setItem("esp_hwid", hwid);
+  var res = await fetch("/api/verify", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ key: key }),
+      });
   }
 
   function toast(msg) {
