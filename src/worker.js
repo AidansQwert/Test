@@ -1,4 +1,4 @@
-import SCRIPT from "./_script.js";
+import SCRIPT from "./script.js";
 
 const KEYLESS = false;
 const KEY_TTL = 60 * 60 * 24;
