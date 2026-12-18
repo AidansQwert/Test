@@ -1,5 +1,6 @@
---[[ SanHub v3.1.0 | single file | Delta ]]
+--[[ SanHub v3.2.0 | single file | Delta ]]
 -- Universal (ESP/aim/movement/safety) jalan di SEMUA game.
+-- Tab AI: scan remote -> Gemini nulis fitur -> Run.
 -- UI pakai CoreGui sendiri, nggak butuh lib luar.
 
 local loadstring = loadstring or load
@@ -9,7 +10,7 @@ if getgenv().__SANHUB_RUNNING and getgenv().__SANHUB and getgenv().__SANHUB.unlo
 end
 getgenv().__SANHUB_RUNNING = true
 
-local VERSION = "3.1.0"
+local VERSION = "3.2.0"
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UIS = game:GetService("UserInputService")
@@ -151,6 +152,148 @@ function util.dump()
         if p:IsA("ProximityPrompt") then print("[SanHub] P " .. p:GetFullName()) end
     end
     util.notify("Dump", n .. " remote dicetak")
+end
+
+local gg = (getgenv and getgenv()) or {}
+local AI = { goal = "", out = "", samples = {}, rec = {}, recording = false, hooked = false, maxLines = 180, maxLine = 140 }
+AI.key = gg.__SANHUB_KEY or ""
+AI.origin = gg.__SANHUB_ORIGIN or ""
+AI.keyless = gg.__SANHUB_KEYLESS == true
+
+local function ser(v, d)
+    d = d or 0
+    local t = typeof(v)
+    if t == "string" then return string.format("%q", v)
+    elseif t == "number" or t == "boolean" then return tostring(v)
+    elseif t == "Vector3" then return string.format("Vector3.new(%g,%g,%g)", v.X, v.Y, v.Z)
+    elseif t == "CFrame" then local p = v.Position return string.format("CFrame.new(%g,%g,%g)", p.X, p.Y, p.Z)
+    elseif t == "Instance" then return v:GetFullName()
+    elseif t == "EnumItem" then return "Enum." .. tostring(v)
+    elseif t == "table" and d < 2 then
+        local o = {}
+        for i = 1, math.min(#v, 8) do o[#o + 1] = ser(v[i], d + 1) end
+        return "{" .. table.concat(o, ", ") .. "}"
+    end
+    return "<" .. t .. ">"
+end
+
+function AI.hook()
+    if AI.hooked then return end
+    pcall(function()
+        local mt = getrawmetatable(game)
+        local old = mt.__namecall
+        setreadonly(mt, false)
+        mt.__namecall = newcclosure(function(self, ...)
+            if AI.recording and typeof(self) == "Instance" then
+                local m = getnamecallmethod()
+                if m == "FireServer" or m == "InvokeServer" then
+                    local n = self:GetFullName()
+                    local list = AI.samples[n]
+                    if not list then list = {} AI.samples[n] = list end
+                    if #list < 3 then
+                        local a = table.pack(...)
+                        local parts = {}
+                        for i = 1, math.min(a.n, 5) do parts[#parts + 1] = ser(a[i]) end
+                        list[#list + 1] = table.concat(parts, ", ")
+                    end
+                end
+            end
+            return old(self, ...)
+        end)
+        setreadonly(mt, true)
+        AI.hooked = true
+    end)
+end
+
+function AI.scan()
+    AI.rec, AI.samples = {}, {}
+    local n = 0
+    for _, d in ipairs(RS:GetDescendants()) do
+        if d:IsA("RemoteEvent") or d:IsA("RemoteFunction") then
+            n += 1
+            if n <= 120 then AI.rec[#AI.rec + 1] = d:GetFullName() end
+        end
+    end
+    for _, d in ipairs(workspace:GetDescendants()) do
+        if d:IsA("ProximityPrompt") and #AI.rec < 160 then
+            AI.rec[#AI.rec + 1] = "PROMPT " .. d:GetFullName()
+        end
+    end
+    AI.hook()
+    AI.recording = true
+    util.notify("Scan", #AI.rec .. " target. Main normal dulu biar argumen terekam.")
+end
+
+function AI.build()
+    local lines = { "Game: " .. game.Name .. " (" .. game.PlaceId .. ")" }
+    local n = 0
+    for _, r in ipairs(AI.rec) do
+        n += 1
+        if n > AI.maxLines then break end
+        local s = AI.samples[r]
+        local line = r
+        if s and s[1] then line = r .. "  <- contoh: " .. table.concat(s, " | ") end
+        if #line > AI.maxLine then line = line:sub(1, AI.maxLine) .. "..." end
+        lines[#lines + 1] = line
+    end
+    lines[#lines + 1] = "Helper: getgenv().__SANHUB.util -> hrp(), tp(v), prompts(filter), findRemote(pat), notify(t,m)"
+    lines[#lines + 1] = "Loop wajib: while not getgenv().__SANHUB_AI_STOP do ... task.wait(0.3) end"
+    return table.concat(lines, "\n")
+end
+
+local function httpPost(url, body)
+    local fn = (syn and syn.request) or (http and http.request) or http_request or request
+    if not fn then return nil, "executor tanpa request" end
+    local ok, r = pcall(fn, {
+        Url = url, Method = "POST",
+        Headers = { ["content-type"] = "application/json" }, Body = body,
+    })
+    if ok and r and r.Body then return r.Body end
+    return nil, "request gagal"
+end
+
+function AI.stop()
+    getgenv().__SANHUB_AI_STOP = true
+    local j = getgenv().__SANHUB_AI_JOBS
+    if type(j) == "table" then
+        for _, c in ipairs(j) do pcall(function() c:Disconnect() end) end
+        table.clear(j)
+    end
+end
+
+function AI.generate(setOut, setStatus)
+    if AI.origin == "" then return setStatus("Origin kosong, jalanin lewat loadstring web") end
+    if AI.key == "" and not AI.keyless then return setStatus("Isi key ESP dulu") end
+    if not AI.rec[1] then return setStatus("Scan game dulu") end
+    if AI.goal == "" then return setStatus("Tulis dulu mau bikin apa") end
+    AI.recording = false
+    setOut("")
+    setStatus("Minta ke Gemini...")
+    local body = Http:JSONEncode({ key = AI.key, goal = AI.goal, context = AI.build() })
+    local res, err = httpPost(AI.origin .. "/api/ai", body)
+    if not res then return setStatus(err or "gagal") end
+    local ok, data = pcall(function() return Http:JSONDecode(res) end)
+    if not ok or type(data) ~= "table" then return setStatus("balasan bukan JSON") end
+    if not data.ok then return setStatus(tostring(data.error or "gagal")) end
+    AI.out = tostring(data.code or "")
+    if AI.out == "" then return setStatus("Kode kosong") end
+    setOut(AI.out)
+    setStatus("Kode siap. Baca dulu, baru Run.")
+end
+
+function AI.run(code)
+    if not code or code == "" then return end
+    AI.stop()
+    task.wait()
+    getgenv().__SANHUB_AI_STOP = false
+    getgenv().__SANHUB_AI_JOBS = {}
+    local fn, err = loadstring(code)
+    if not fn then return util.notify("Syntax error", tostring(err)) end
+    local ok, e = pcall(fn)
+    if not ok then
+        util.notify("Error", tostring(e))
+        print("[SanHub AI] " .. tostring(e))
+    end
 end
 
 local T = {
@@ -373,6 +516,40 @@ function UI.mount(title, sub)
                 b.Text = c.options[i]
                 if c.cb then pcall(c.cb, c.options[i]) end
             end)
+        end
+        function a:input(c)
+            local r = row(62)
+            label(r, c.name, UDim2.new(1, 0, 0, 16), T.text)
+            local box = mk("TextBox", {
+                Size = UDim2.new(1, 0, 0, 38), Position = UDim2.fromOffset(0, 20),
+                BackgroundColor3 = T.bg, Text = c.default or "", PlaceholderText = c.placeholder or "",
+                PlaceholderColor3 = T.muted, Font = Enum.Font.Code, TextSize = 12,
+                TextColor3 = T.text, ClearTextOnFocus = false, TextWrapped = true,
+                TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top,
+                BorderSizePixel = 0,
+            }, r)
+            corner(box, 7)
+            mk("UIStroke", { Color = T.line, Thickness = 1 }, box)
+            box.FocusLost:Connect(function() if c.cb then pcall(c.cb, box.Text) end end)
+            return box
+        end
+        function a:output(h)
+            local r = row(h or 170)
+            local sf = mk("ScrollingFrame", {
+                Size = UDim2.new(1, 0, 1, 0), BackgroundColor3 = T.bg, BorderSizePixel = 0,
+                ScrollBarThickness = 3, ScrollBarImageColor3 = T.accent, CanvasSize = UDim2.new(),
+            }, r)
+            corner(sf, 7)
+            local box = mk("TextBox", {
+                Size = UDim2.new(1, -12, 0, 0), Position = UDim2.fromOffset(6, 6),
+                BackgroundTransparency = 1, Text = "", Font = Enum.Font.Code, TextSize = 11,
+                TextColor3 = T.text, ClearTextOnFocus = false, TextWrapped = true,
+                TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top,
+            }, sf)
+            box:GetPropertyChangedSignal("TextBounds"):Connect(function()
+                sf.CanvasSize = UDim2.fromOffset(0, box.TextBounds.Y + 14)
+            end)
+            return box
         end
         return a
     end
@@ -795,6 +972,25 @@ local function main()
     t2:button({ name = "Rejoin Sekarang", cb = function() SF.rejoinNow(0) end })
     t2:button({ name = "Unload", cb = function() getgenv().__SANHUB.unload() end })
 
+    local AIT = app.tab("AI")
+    local a1 = AIT:section("Generator")
+    local outBox
+    a1:paragraph("Cara pakai", "Scan -> main manual 10-20 detik -> Generate -> baca kode -> Run.")
+    a1:input({ name = "Key ESP", default = AI.key, placeholder = "ESP-XXXX-XXXX-XXXX", cb = function(v)
+        AI.key = (v:gsub("%s", "")):upper()
+    end })
+    a1:input({ name = "Mau bikin fitur apa", placeholder = "contoh: auto ambil coin terdekat", cb = function(v) AI.goal = v end })
+    a1:button({ name = "1. Scan Game", cb = function() AI.scan() end })
+    a1:button({ name = "2. Generate", cb = function()
+        AI.generate(function(code) if outBox then outBox.Text = code end end, function(msg) util.notify("AI", msg) end)
+    end })
+    local a2 = AIT:section("Hasil")
+    outBox = a2:output(170)
+    local a3 = AIT:section("Jalankan")
+    a3:button({ name = "Run", cb = function() if outBox.Text ~= "" then AI.run(outBox.Text) end end })
+    a3:button({ name = "Stop", cb = function() AI.stop() util.notify("AI", "Stop dikirim") end })
+    a3:button({ name = "Copy", cb = function() pcall(function() setclipboard(outBox.Text) end) util.notify("AI", "Disalin") end })
+
     if entry then
         local GT = app.tab(entry.name)
         local gs = GT:section("Fitur Game")
@@ -820,6 +1016,8 @@ local function unload()
     for _, c in ipairs(conns) do pcall(function() c:Disconnect() end) end
     table.clear(conns)
     if Rayfield and Rayfield.destroy then Rayfield.destroy() end
+    AI.recording = false
+    AI.stop()
     getgenv().__SANHUB_RUNNING = false
     print("[SanHub] unloaded")
 end
