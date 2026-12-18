@@ -1,13 +1,16 @@
-const SCRIPT = `--[[ SanHub v3.0.0 | single file | Delta ]]
+--[[ SanHub v3.0.1 | single file | Delta ]]
 -- Universal (ESP/aim/movement/safety) jalan di SEMUA game.
 -- Fitur per-game ada di tabel Games di bawah (kind: prompt / remote / tp / info).
+
+local loadstring = loadstring or load
+if not loadstring then warn("[SanHub] executor tanpa loadstring") return end
 
 if getgenv().__SANHUB_RUNNING and getgenv().__SANHUB and getgenv().__SANHUB.unload then
     pcall(getgenv().__SANHUB.unload)
 end
 getgenv().__SANHUB_RUNNING = true
 
-local VERSION = "3.0.0"
+local VERSION = "3.0.1"
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UIS = game:GetService("UserInputService")
@@ -97,10 +100,6 @@ local Games = {
         { kind = "prompt", name = "Auto Coin", match = "coin", interval = 0.4 },
         { kind = "tp", name = "TP ke Coin", match = "coin", interval = 0.6 },
     } },
-    [2753915549] = { name = "Blox Fruits", features = {
-        { kind = "remote", name = "Fast Attack", remote = "CommF_", func = true, args = { "" }, interval = 0.12 },
-        { kind = "tp", name = "TP ke Chest", match = "chest", interval = 0.6 },
-    } },
     [4442272183] = { name = "Blox Fruits", features = {
         { kind = "remote", name = "Fast Attack", remote = "CommF_", func = true, args = { "" }, interval = 0.12 },
     } },
@@ -127,7 +126,7 @@ local function track(c) table.insert(conns, c) return c end
 
 local util = {}
 function util.http(u)
-    local ok, r = pcall(function() return game:HttpGet(u, true) end)
+    local ok, r = pcall(function() return game:HttpGet(u) end)
     if ok and type(r) == "string" and #r > 80 then return r end
 end
 function util.notify(t, m) if Rayfield then pcall(function() Rayfield.notify(t, m) end) end end
@@ -216,8 +215,8 @@ function UI.mount(t, s)
     for _, src in ipairs(UI_SRC) do
         local body = util.http(src.url)
         if body then
-            local fn = loadstring(body)
-            if fn then
+            local ok0, fn = pcall(loadstring, body)
+            if ok0 and fn then
                 local ok, lib = pcall(fn)
                 if ok and type(lib) == "table" then
                     local ok2, app = pcall(function()
@@ -501,7 +500,6 @@ end
 local function stopF(f) running[f.name] = false end
 
 local function main()
-    getgenv().SecureMode = true
     local entry = Games[game.PlaceId] or Games[game.GameId]
     if not entry then
         local n = game.Name:lower()
@@ -604,6 +602,3 @@ getgenv().__SANHUB = { util = util, unload = unload, version = VERSION }
 
 local ok, err = pcall(main)
 if not ok then warn("[SanHub] fatal: " .. tostring(err)) unload() end
-`;
-
-export default SCRIPT;
