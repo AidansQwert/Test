@@ -3,150 +3,246 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>SanHub · Akses</title>
+<title>SanHub — konsol akses</title>
 <style>
+  /* Design contract
+     User + job: pengguna executor yang butuh key lalu satu baris loadstring.
+     First-read object: status key.
+     Primary action: copy loader.
+     Density: padat, mono untuk data, sans untuk kalimat.
+     Forbidden defaults: blob gradient besar, card grid, glassmorphism, hero copy. */
   *{box-sizing:border-box;margin:0;padding:0}
-  :root{--bg:#08060d;--card:#120d1a;--line:#2b2038;--accent:#c37be5;--text:#eee9f7;--muted:#8f84a3;--ok:#4ade80;--bad:#f87171}
-  body{min-height:100vh;background:
-    radial-gradient(760px 420px at 12% -8%,rgba(195,123,229,.20),transparent 62%),
-    radial-gradient(620px 380px at 92% 4%,rgba(255,92,92,.12),transparent 60%),var(--bg);
-    color:var(--text);font-family:ui-sans-serif,system-ui,"Segoe UI",Roboto,sans-serif;
-    display:flex;justify-content:center;padding:40px 18px 72px}
-  .wrap{width:100%;max-width:560px}
-  .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:26px}
-  .brand{display:flex;align-items:center;gap:11px}
-  .dot{width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 16px var(--accent)}
-  h1{font-size:15px;letter-spacing:.16em;text-transform:uppercase;font-weight:800}
-  .pill{font-size:10.5px;letter-spacing:.11em;text-transform:uppercase;color:var(--muted);
-    border:1px solid var(--line);border-radius:999px;padding:6px 11px;white-space:nowrap}
-  .pill.ok{color:var(--ok);border-color:rgba(74,222,128,.35)}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;position:relative}
-  .card+.card{margin-top:14px}
-  .card.lock{opacity:.5;pointer-events:none}
-  h2{font-size:11.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--muted);
-    font-weight:700;margin-bottom:14px;display:flex;gap:9px;align-items:center}
-  .num{width:20px;height:20px;border-radius:6px;display:grid;place-items:center;
-    background:rgba(195,123,229,.15);color:var(--accent);font-size:10.5px;font-weight:800}
-  .btn{width:100%;border:0;border-radius:11px;padding:13px;font-size:13.5px;font-weight:700;
-    letter-spacing:.03em;cursor:pointer;transition:.14s;font-family:inherit}
-  .btn.primary{background:linear-gradient(135deg,var(--accent),#8a45d0);color:#160a20}
-  .btn.primary:hover{filter:brightness(1.12)}
-  .btn.ghost{background:rgba(255,255,255,.045);color:var(--text);border:1px solid var(--line)}
-  .btn.ghost:hover{background:rgba(255,255,255,.085)}
-  .btn:disabled{opacity:.45;cursor:not-allowed;filter:none}
-  .keybox{margin-top:11px;display:flex;gap:7px}
-  .keybox input{flex:1;min-width:0;background:#07050b;border:1px solid var(--line);border-radius:11px;
-    padding:13px;color:var(--accent);font-family:ui-monospace,monospace;font-size:13px;
-    letter-spacing:.07em;outline:none}
-  .keybox input:focus{border-color:var(--accent)}
-  .icon{width:46px;flex:0 0 46px;border:1px solid var(--line);border-radius:11px;
-    background:rgba(255,255,255,.045);color:var(--text);cursor:pointer;font-size:14px}
-  .icon:hover{background:rgba(255,255,255,.09)}
-  .hint{font-size:11.5px;color:var(--muted);margin-top:10px;line-height:1.65}
-  .hint b{color:var(--text);font-weight:600}
-  .script{display:none;margin-top:14px}
-  .script.show{display:block}
-  .tabs{display:flex;gap:7px;margin-bottom:10px;background:#07050b;padding:4px;border-radius:10px;border:1px solid var(--line)}
-  .tab{flex:1;padding:8px;border-radius:7px;font-size:11.5px;font-weight:700;cursor:pointer;
-    border:0;background:transparent;color:var(--muted);font-family:inherit;transition:.14s}
-  .tab.on{background:rgba(195,123,229,.17);color:var(--accent)}
-  pre{background:#07050b;border:1px solid var(--line);border-radius:11px;padding:13px;
-    max-height:220px;overflow:auto;font-size:11px;line-height:1.6;font-family:ui-monospace,monospace;
-    color:#c9bce0;white-space:pre-wrap;word-break:break-word}
-  .meta{display:flex;justify-content:space-between;align-items:center;font-size:11px;
-    color:var(--muted);margin-top:11px;gap:10px;flex-wrap:wrap}
-  .link{background:none;border:0;color:var(--accent);font-size:11px;cursor:pointer;
-    font-family:inherit;text-decoration:underline;text-underline-offset:2px;padding:0}
-  #toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,80px);opacity:0;
-    background:#150e1f;border:1px solid var(--line);border-radius:11px;padding:11px 16px;
-    font-size:12.5px;transition:.24s;pointer-events:none;max-width:88vw;text-align:center}
-  #toast.show{transform:translate(-50%,0);opacity:1}
-  footer{text-align:center;font-size:11px;color:var(--muted);margin-top:20px;line-height:1.75}
+  :root{
+    --bg:#08070a; --line:#232029; --line-2:#332e3d;
+    --accent:#c37be5; --ok:#6ee7a8; --bad:#f87171; --warn:#fbbf24;
+    --text:#eee9f7; --muted:#8a8199;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    --sans:ui-sans-serif,system-ui,"Segoe UI",Roboto,sans-serif;
+    --r:6px;
+  }
+  body{min-height:100vh;background:var(--bg);color:var(--text);font-family:var(--sans);
+    display:flex;justify-content:center;padding:22px 16px 64px;
+    background-image:linear-gradient(var(--line) 1px,transparent 1px);
+    background-size:100% 44px;background-position:0 -1px}
+  .app{width:100%;max-width:600px}
+  .top{display:flex;align-items:center;justify-content:space-between;
+    border-bottom:1px solid var(--line-2);padding-bottom:12px;margin-bottom:4px}
+  .brand{display:flex;align-items:baseline;gap:9px;font-family:var(--mono);font-size:13px;letter-spacing:.14em}
+  .brand b{font-weight:700}
+  .ver{color:var(--muted);font-size:10px;letter-spacing:.08em}
+  .status{font-family:var(--mono);font-size:10px;letter-spacing:.1em;padding:4px 8px;
+    border:1px solid var(--line-2);border-radius:var(--r);color:var(--muted);white-space:nowrap}
+  .status[data-state="ok"]{color:var(--ok);border-color:rgba(110,231,168,.4)}
+  .status[data-state="bad"]{color:var(--bad);border-color:rgba(248,113,113,.4)}
+  .status[data-state="busy"]{color:var(--warn);border-color:rgba(251,191,36,.4)}
+  .step{display:grid;grid-template-columns:34px 1fr;gap:14px;padding:18px 0;
+    border-bottom:1px solid var(--line)}
+  .num{font-family:var(--mono);font-size:10px;color:var(--muted);padding-top:3px;letter-spacing:.1em}
+  h2{font-size:13.5px;font-weight:650;letter-spacing:.01em;margin-bottom:3px}
+  .sub{font-size:11.5px;color:var(--muted);line-height:1.6;margin-bottom:11px}
+  .sub b{color:var(--text);font-weight:600}
+  label.f{display:block;font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;
+    color:var(--muted);margin:0 0 5px}
+  input[type=text]{width:100%;background:#050407;border:1px solid var(--line-2);border-radius:var(--r);
+    padding:11px 12px;color:var(--accent);font-family:var(--mono);font-size:13px;letter-spacing:.06em}
+  input[type=text]::placeholder{color:#4c4557;letter-spacing:.04em}
+  input[type=text]:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
+  .row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  button{font-family:var(--sans);font-size:12.5px;font-weight:650;border-radius:var(--r);
+    padding:11px 14px;min-height:42px;cursor:pointer;border:1px solid var(--line-2);
+    background:#14121a;color:var(--text);transition:background .12s,border-color .12s}
+  button:hover:not(:disabled){background:#1c1924;border-color:#453e52}
+  button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#160a20}
+  button.primary:hover:not(:disabled){background:#d29bef;border-color:#d29bef}
+  button.icon{padding:0;width:42px;flex:0 0 42px;font-size:15px}
+  .keyrow{display:flex;gap:8px}
+  .hint{font-family:var(--mono);font-size:10.5px;color:var(--muted);margin-top:9px;line-height:1.7;
+    min-height:15px}
+  .hint.bad{color:var(--bad)} .hint.ok{color:var(--ok)}
+  .agents{display:flex;flex-direction:column;gap:5px;margin-top:10px}
+  .agent{display:grid;grid-template-columns:20px 1fr;gap:9px;align-items:start;text-align:left;
+    background:transparent;border:1px solid var(--line);border-radius:var(--r);padding:9px 11px;
+    min-height:auto;font-weight:400}
+  .agent .em{font-size:13px;line-height:1.35}
+  .agent .n{font-size:12px;font-weight:650;display:block;margin-bottom:1px}
+  .agent .t{font-size:11px;color:var(--muted);line-height:1.5}
+  .agent[aria-checked="true"]{border-color:var(--accent);background:rgba(195,123,229,.07)}
+  .agent[aria-checked="true"] .n{color:var(--accent)}
+  .out{display:none} .out.show{display:block}
+  .tabs{display:flex;gap:4px;margin:12px 0 8px;border:1px solid var(--line);border-radius:var(--r);padding:3px}
+  .tab{flex:1;background:transparent;border:0;color:var(--muted);font-size:11px;padding:7px;min-height:34px}
+  .tab[aria-selected="true"]{background:#1d1926;color:var(--text)}
+  pre{background:#050407;border:1px solid var(--line);border-radius:var(--r);padding:12px;
+    font-family:var(--mono);font-size:11px;line-height:1.65;color:#c6b9dc;max-height:240px;
+    overflow:auto;white-space:pre-wrap;word-break:break-word}
+  .meta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;
+    font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:9px}
+  .bar{height:3px;background:var(--line);border-radius:2px;overflow:hidden;margin-top:10px}
+  .bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .3s}
+  footer{font-size:11px;color:var(--muted);line-height:1.75;margin-top:18px}
   footer b{color:var(--text)}
+  #toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,14px);opacity:0;
+    background:#16121d;border:1px solid var(--line-2);border-radius:var(--r);padding:10px 14px;
+    font-size:12px;transition:opacity .18s,transform .18s;pointer-events:none;max-width:88vw}
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+  @media (max-width:430px){
+    .step{grid-template-columns:1fr;gap:6px}
+    .num{padding-top:0}
+  }
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
-<div class="wrap">
+<div class="app">
   <div class="top">
-    <div class="brand"><span class="dot"></span><h1>SanHub</h1></div>
-    <span class="pill" id="status">Belum terverifikasi</span>
+    <div class="brand"><b>SANHUB</b><span class="ver">v3.5.0</span></div>
+    <span class="status" id="status" data-state="idle">BELUM TERVERIFIKASI</span>
   </div>
 
-  <div class="card" id="card1">
-    <h2><span class="num">1</span> Ambil key</h2>
-    <button class="btn primary" id="getKey">Generate Key</button>
-    <div class="keybox">
-      <input id="keyField" placeholder="ESP-XXXX-XXXX-XXXX" spellcheck="false" autocomplete="off" />
-      <button class="icon" id="copyKey" title="Copy">&#128203;</button>
-    </div>
-    <p class="hint">Berlaku <b>24 jam</b>, maksimal <b>5 eksekusi</b>, terikat ke perangkat pertama. Salah perangkat? Pakai reset di bawah.</p>
-  </div>
-
-  <div class="card" id="card2">
-    <h2><span class="num">2</span> Ambil script</h2>
-    <button class="btn ghost" id="verify">Verifikasi Key</button>
-    <div class="script" id="scriptWrap">
-      <div class="tabs">
-        <button class="tab on" data-mode="loader">Loadstring</button>
-        <button class="tab" data-mode="full">Script Penuh</button>
+  <section class="step">
+    <div class="num">01</div>
+    <div>
+      <h2>Ambil key</h2>
+      <p class="sub">Berlaku <b>24 jam</b>, maksimal <b>5 eksekusi</b>, terikat ke perangkat pertama.</p>
+      <label class="f" for="keyField">KEY</label>
+      <div class="keyrow">
+        <input id="keyField" type="text" placeholder="ESP-XXXX-XXXX-XXXX" spellcheck="false" autocomplete="off" />
+        <button class="icon" id="copyKey" aria-label="Copy key" title="Copy key">⧉</button>
       </div>
-      <pre id="code"></pre>
-      <button class="btn primary" id="copyCode" style="margin-top:10px">Copy</button>
-      <div class="meta">
-        <span id="usage"></span>
-        <span id="expiry"></span>
+      <div class="row">
+        <button class="primary" id="getKey">Generate key</button>
+        <button id="resetHwid">Reset HWID</button>
       </div>
-      <div class="meta"><button class="link" id="resetHwid">Reset HWID key ini</button></div>
+      <p class="hint" id="keyState">—</p>
     </div>
-  </div>
+  </section>
 
-  <footer>Butuh executor dengan <b>loadstring</b> dan <b>Drawing</b>.<br />Tempel satu baris loadstring di atas, jangan Script Penuh kecuali buat debug.</footer>
+  <section class="step">
+    <div class="num">02</div>
+    <div>
+      <h2>Pilih persona</h2>
+      <p class="sub">Persona menentukan gaya kode dari tab AI. Bisa diganti di dalam game.</p>
+      <div class="agents" id="agents" role="radiogroup" aria-label="Persona generator"></div>
+      <p class="hint" id="agentState">memuat roster…</p>
+    </div>
+  </section>
+
+  <section class="step">
+    <div class="num">03</div>
+    <div>
+      <h2>Ambil script</h2>
+      <p class="sub">Tempel satu baris loadstring di executor. Tab <b>Script Penuh</b> hanya untuk debug.</p>
+      <button class="primary" id="verify" disabled>Verifikasi key</button>
+      <div class="out" id="out">
+        <div class="tabs" role="tablist">
+          <button class="tab" role="tab" aria-selected="true" data-mode="loader">Loadstring</button>
+          <button class="tab" role="tab" aria-selected="false" data-mode="full">Script Penuh</button>
+        </div>
+        <pre id="code"></pre>
+        <button class="primary" id="copyCode" style="width:100%;margin-top:8px">Copy</button>
+        <div class="bar"><i id="bar"></i></div>
+        <div class="meta"><span id="usage"></span><span id="expiry"></span></div>
+      </div>
+    </div>
+  </section>
+
+  <footer>Butuh executor dengan <b>loadstring</b> dan <b>Drawing</b>.<br />Kalau UI di dalam game tidak muncul, jalankan lewat Loadstring, bukan Script Penuh.</footer>
 </div>
-<div id="toast"></div>
+<div id="toast" role="status" aria-live="polite"></div>
 
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
-  var keyField = $("keyField"), codeEl = $("code"), scriptWrap = $("scriptWrap"), statusEl = $("status");
-  var data = null, mode = "loader", tick = null;
+  var keyField = $("keyField"), codeEl = $("code"), out = $("out"), statusEl = $("status");
+  var keyState = $("keyState"), agentState = $("agentState"), bar = $("bar");
+  var data = null, mode = "loader", agent = "luau-scripter", tick = null;
 
-  function toast(msg) {
+  var FALLBACK = [
+    { slug: "luau-scripter", name: "Luau Systems Scripter", emoji: "🔧", tag: "Default. Logika fitur, remote, loop aman." },
+    { slug: "remote-cartographer", name: "Remote Cartographer", emoji: "📡", tag: "Baca remote + prompt." },
+    { slug: "prompt-engineer", name: "Prompt Engineer", emoji: "🧬", tag: "Ubah tujuan kabur jadi spesifikasi." },
+    { slug: "ui-builder", name: "UI Builder", emoji: "🎛️", tag: "Panel kecil in-game." },
+    { slug: "perf-guard", name: "Performance Guard", emoji: "⚡", tag: "Audit beban." },
+    { slug: "reality-checker", name: "Reality Checker", emoji: "🔍", tag: "Jujur soal batasan." }
+  ];
+
+  function toast(m) {
     var t = $("toast");
-    t.textContent = msg;
+    t.textContent = m;
     t.classList.add("show");
     clearTimeout(t._id);
-    t._id = setTimeout(function () { t.classList.remove("show"); }, 2800);
+    t._id = setTimeout(function () { t.classList.remove("show"); }, 2600);
+  }
+
+  function say(el, msg, cls) {
+    el.textContent = msg;
+    el.className = "hint" + (cls ? " " + cls : "");
   }
 
   function copy(text, label) {
     var done = function () { toast(label + " disalin"); };
     if (navigator.clipboard && window.isSecureContext) {
-      navigator.clipboard.writeText(text).then(done, function () { fallback(text, done); });
-    } else fallback(text, done);
+      navigator.clipboard.writeText(text).then(done, function () { fb(text, done); });
+    } else fb(text, done);
   }
 
-  function fallback(text, done) {
+  function fb(text, done) {
     var ta = document.createElement("textarea");
-    ta.value = text;
-    ta.style.position = "fixed";
-    ta.style.opacity = "0";
-    document.body.appendChild(ta);
-    ta.select();
+    ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
     try { document.execCommand("copy"); done(); } catch (e) { toast("Gagal menyalin"); }
     document.body.removeChild(ta);
   }
 
-  function render() { codeEl.textContent = mode === "loader" ? data.loader : data.script; }
+  function paintRoster(list) {
+    var box = $("agents");
+    box.textContent = "";
+    list.forEach(function (a) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "agent";
+      b.setAttribute("role", "radio");
+      b.setAttribute("aria-checked", String(a.slug === agent));
+      b.dataset.slug = a.slug;
+      var em = document.createElement("span"); em.className = "em"; em.textContent = a.emoji || "•";
+      var wrap = document.createElement("span");
+      var n = document.createElement("span"); n.className = "n"; n.textContent = a.name;
+      var t = document.createElement("span"); t.className = "t"; t.textContent = a.tag || a.when || "";
+      wrap.appendChild(n); wrap.appendChild(t);
+      b.appendChild(em); b.appendChild(wrap);
+      b.addEventListener("click", function () {
+        agent = a.slug;
+        [].forEach.call(box.children, function (c) {
+          c.setAttribute("aria-checked", String(c.dataset.slug === agent));
+        });
+        say(agentState, "dipakai: " + a.name, "ok");
+        if (data) render();
+      });
+      box.appendChild(b);
+    });
+    var first = list.filter(function (x) { return x.slug === agent; })[0] || list[0];
+    if (first) say(agentState, "dipakai: " + first.name, "ok");
+  }
 
-  function setLock(v) {
-    $("card2").classList.toggle("lock", v);
-    $("verify").disabled = v;
+  function loaderText() {
+    if (!data) return "";
+    return 'getgenv().__SANHUB_AGENT = "' + agent + '"\n' + data.loader;
+  }
+
+  function render() {
+    codeEl.textContent = mode === "loader" ? loaderText() : data.script;
+  }
+
+  function state(s, label) {
+    statusEl.dataset.state = s;
+    statusEl.textContent = label;
   }
 
   function countdown(sec) {
-    var btn = $("getKey");
+    var btn = $("getKey"), left = sec;
     clearInterval(tick);
-    var left = sec;
     btn.disabled = true;
     btn.textContent = "Tunggu " + left + "s";
     tick = setInterval(function () {
@@ -154,113 +250,118 @@
       if (left <= 0) {
         clearInterval(tick);
         btn.disabled = false;
-        btn.textContent = "Generate Key";
+        btn.textContent = "Generate key";
       } else btn.textContent = "Tunggu " + left + "s";
     }, 1000);
   }
 
   async function verifyKey(silent) {
     var key = keyField.value.trim().toUpperCase();
-    if (!key) return toast("Isi key dulu");
+    if (!key) { say(keyState, "isi key dulu", "bad"); return; }
     var btn = $("verify");
     btn.disabled = true;
-    btn.textContent = "Memeriksa...";
+    btn.textContent = "Memeriksa…";
+    state("busy", "MEMERIKSA");
     try {
       var res = await fetch("/api/verify", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ key: key }),
+        body: JSON.stringify({ key: key, agent: agent })
       });
-      var out = await res.json();
-      if (!out.ok) throw new Error(out.error || "Key tidak valid");
-      data = out;
+      var o = await res.json();
+      if (!o.ok) throw new Error(o.error || "key tidak valid");
+      data = o;
       render();
-      scriptWrap.classList.add("show");
-      statusEl.textContent = out.keyless ? "Keyless" : "Terverifikasi";
-      statusEl.classList.add("ok");
-      $("usage").textContent = out.keyless ? "" : "Eksekusi " + out.uses + "/" + out.maxUses;
-      $("expiry").textContent = out.keyless ? "" : "Sisa " + Math.floor(out.remaining / 3600) + " jam";
-      if (!silent) toast("Script terbuka");
+      out.classList.add("show");
+      state("ok", o.keyless ? "KEYLESS" : "TERVERIFIKASI");
+      say(keyState, o.keyless ? "mode keyless" : "key valid · sisa " + Math.floor(o.remaining / 60) + " menit", "ok");
+      $("usage").textContent = o.keyless ? "" : "eksekusi " + o.uses + "/" + o.maxUses;
+      $("expiry").textContent = o.keyless ? "" : "sisa " + Math.floor(o.remaining / 3600) + " jam";
+      bar.style.width = o.keyless ? "100%" : Math.min(100, (o.uses / Math.max(o.maxUses, 1)) * 100) + "%";
+      if (!silent) toast("script terbuka");
     } catch (e) {
-      scriptWrap.classList.remove("show");
-      statusEl.textContent = "Belum terverifikasi";
-      statusEl.classList.remove("ok");
+      out.classList.remove("show");
+      state("bad", "GAGAL");
+      say(keyState, e.message, "bad");
       toast(e.message);
     } finally {
       btn.disabled = false;
-      btn.textContent = "Verifikasi Key";
+      btn.textContent = "Verifikasi key";
     }
   }
 
   $("getKey").addEventListener("click", async function () {
     var btn = this;
     btn.disabled = true;
-    btn.textContent = "Membuat...";
+    btn.textContent = "Membuat…";
     try {
       var res = await fetch("/api/generate", { method: "POST" });
-      var out = await res.json();
-      if (!out.ok) {
-        if (res.status === 429) return countdown(out.retryAfter || 60);
-        throw new Error(out.error || "Gagal membuat key");
+      var o = await res.json();
+      if (!o.ok) {
+        if (res.status === 429) { countdown(o.retryAfter || 60); return; }
+        throw new Error(o.error || "gagal membuat key");
       }
-      keyField.value = out.key;
-      localStorage.setItem("sanhub_key", out.key);
-      toast("Key dibuat");
+      keyField.value = o.key;
+      localStorage.setItem("sanhub_key", o.key);
       await verifyKey(true);
+      toast("key dibuat");
     } catch (e) {
       toast(e.message);
-    } finally {
-      if (!$("getKey").disabled) {
-        btn.disabled = false;
-        btn.textContent = "Generate Key";
-      }
+      btn.disabled = false;
+      btn.textContent = "Generate key";
     }
   });
 
   $("copyKey").addEventListener("click", function () {
-    if (!keyField.value.trim()) return toast("Belum ada key");
-    copy(keyField.value.trim(), "Key");
+    var v = keyField.value.trim();
+    if (!v) return say(keyState, "belum ada key", "bad");
+    copy(v, "key");
   });
 
   $("resetHwid").addEventListener("click", async function () {
     var key = keyField.value.trim().toUpperCase();
-    if (!key) return toast("Belum ada key");
+    if (!key) return say(keyState, "belum ada key", "bad");
     try {
       var res = await fetch("/api/reset", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ key: key }),
+        body: JSON.stringify({ key: key })
       });
-      var out = await res.json();
-      if (!out.ok) throw new Error(out.error || "Gagal reset");
-      toast(out.message);
-    } catch (e) { toast(e.message); }
+      var o = await res.json();
+      if (!o.ok) throw new Error(o.error || "gagal reset");
+      say(keyState, o.message, "ok");
+    } catch (e) { say(keyState, e.message, "bad"); }
   });
 
   $("verify").addEventListener("click", function () { verifyKey(false); });
+  $("copyCode").addEventListener("click", function () {
+    if (!data) return;
+    copy(mode === "loader" ? loaderText() : data.script, "script");
+  });
 
   document.querySelectorAll(".tab").forEach(function (tab) {
     tab.addEventListener("click", function () {
-      document.querySelectorAll(".tab").forEach(function (t) { t.classList.remove("on"); });
-      tab.classList.add("on");
+      document.querySelectorAll(".tab").forEach(function (t) { t.setAttribute("aria-selected", "false"); });
+      tab.setAttribute("aria-selected", "true");
       mode = tab.dataset.mode;
       if (data) render();
     });
   });
 
-  $("copyCode").addEventListener("click", function () {
-    if (!data) return;
-    copy(mode === "loader" ? data.loader : data.script, "Script");
-  });
-
   keyField.value = localStorage.getItem("sanhub_key") || "";
+  keyField.addEventListener("input", function () { $("verify").disabled = !keyField.value.trim(); });
   keyField.addEventListener("keydown", function (e) { if (e.key === "Enter") verifyKey(false); });
+
+  fetch("/api/agents")
+    .then(function (r) { return r.json(); })
+    .then(function (o) { paintRoster(o && o.agents && o.agents.length ? o.agents : FALLBACK); })
+    .catch(function () { paintRoster(FALLBACK); });
 
   fetch("/api/config")
     .then(function (r) { return r.json(); })
     .then(function (c) {
       if (c.keyless) {
-        $("card1").style.display = "none";
+        $("getKey").parentElement.style.display = "none";
         verifyKey(true);
       }
     })
