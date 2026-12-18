@@ -1,4 +1,4 @@
-import SCRIPT from "./script.js";
+import SCRIPT from "./script.lua";
 
 const KEYLESS = false;
 const KEY_TTL = 60 * 60 * 24;
@@ -38,37 +38,46 @@ async function generate(env, ip, cors) {
   return json({ ok: true, key: key, expiresIn: KEY_TTL, maxUses: MAX_USES }, 200, cors);
 }
 
-async function checkKey(env, key, hwid) {
+// validasi tanpa mutasi: dipakai halaman web
+async function peekKey(env, key) {
   if (!/^ESP-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(key)) {
     return { ok: false, error: "Format key tidak valid." };
   }
-
   const record = await env.KEYS.get("key:" + key);
   if (!record) return { ok: false, error: "Key tidak ditemukan atau sudah expired." };
 
   const data = JSON.parse(record);
+  const remaining = KEY_TTL - Math.floor((Date.now() - data.created) / 1000);
+  if (remaining <= 0) return { ok: false, error: "Key sudah expired." };
+  if (data.uses >= MAX_USES) return { ok: false, error: "Batas pemakaian key sudah habis." };
+
+  return { ok: true, remaining: remaining, uses: data.uses, maxUses: MAX_USES };
+}
+
+// validasi + bind HWID + hitung pemakaian: dipakai /raw
+async function checkKey(env, key, hwid) {
+  const peek = await peekKey(env, key);
+  if (!peek.ok) return peek;
+
+  const record = await env.KEYS.get("key:" + key);
+  const data = JSON.parse(record);
   if (data.hwid && data.hwid !== hwid) {
     return { ok: false, error: "Key ini terikat ke perangkat lain." };
   }
-  if (data.uses >= MAX_USES) {
-    return { ok: false, error: "Batas pemakaian key sudah habis." };
-  }
-
-  const remaining = KEY_TTL - Math.floor((Date.now() - data.created) / 1000);
-  if (remaining <= 0) return { ok: false, error: "Key sudah expired." };
 
   data.uses += 1;
   data.hwid = data.hwid || hwid;
-  await env.KEYS.put("key:" + key, JSON.stringify(data), { expirationTtl: remaining });
+  await env.KEYS.put("key:" + key, JSON.stringify(data), { expirationTtl: peek.remaining });
 
-  return { ok: true, remaining: remaining, uses: data.uses, maxUses: MAX_USES };
+  return { ok: true, remaining: peek.remaining, uses: data.uses, maxUses: MAX_USES };
 }
 
 function buildLoader(origin, key) {
   if (KEYLESS) return 'loadstring(game:HttpGet("' + origin + '/raw"))()';
   return (
+    'local h = "unknown" pcall(function() h = game:GetService("RbxAnalyticsService"):GetClientId() end)\n' +
     'loadstring(game:HttpGet("' + origin + "/raw?key=" + key +
-    '&hwid=" .. tostring(game:GetService("RbxAnalyticsService"):GetClientId()) .. ""))()'
+    '&hwid=" .. h))()'
   );
 }
 
@@ -79,7 +88,6 @@ async function verify(request, env, cors) {
   } catch {}
 
   const key = String(body.key || "").trim().toUpperCase();
-  const hwid = String(body.hwid || "unknown").slice(0, 64);
   const origin = new URL(request.url).origin;
 
   if (KEYLESS) {
@@ -90,7 +98,7 @@ async function verify(request, env, cors) {
     );
   }
 
-  const result = await checkKey(env, key, hwid);
+  const result = await peekKey(env, key);
   if (!result.ok) return json(result, 403, cors);
 
   return json(
@@ -109,14 +117,14 @@ async function verify(request, env, cors) {
 }
 
 async function raw(url, env) {
-  const headers = { "content-type": "text/plain; charset=utf-8" };
+  const headers = { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" };
   if (KEYLESS) return new Response(SCRIPT, { headers });
 
-  const key = (url.searchParams.get("key") || "").toUpperCase();
-  const hwid = url.searchParams.get("hwid") || "unknown";
+  const key = (url.searchParams.get("key") || "").trim().toUpperCase();
+  const hwid = (url.searchParams.get("hwid") || "unknown").slice(0, 64);
   const result = await checkKey(env, key, hwid);
 
-  if (!result.ok) return new Response('error("' + result.error + '")', { status: 403, headers });
+  if (!result.ok) return new Response('error("' + result.error + '")', { status: 200, headers });
   return new Response(SCRIPT, { headers });
 }
 
