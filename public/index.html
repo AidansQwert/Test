@@ -8,143 +8,71 @@
 <title>SanHub · hub</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23100c16'/%3E%3Cpath d='M9 11h14M9 16h9M9 21h14' stroke='%23c17aeb' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
-  :root{
-    --bg:#0b0810; --panel:#100c16; --panel-2:#1e1728; --line:#3a2c4c;
-    --accent:#c17aeb; --accent-2:#7a4ad6; --accent-ink:#0b0810;
-    --text:#ece7f5; --muted:#968ca8; --ok:#1d6b45; --warn:#7a2a2a;
-    --mono:ui-monospace,SFMono-Regular,"JetBrains Mono",Menlo,Consolas,monospace;
-    --sans:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-    --r:12px;
-  }
+  :root{--bg:#0b0810;--panel:#100c16;--panel-2:#1e1728;--line:#3a2c4c;--accent:#c17aeb;--accent-ink:#0b0810;--text:#ece7f5;--muted:#968ca8;--mono:ui-monospace,SFMono-Regular,"JetBrains Mono",Menlo,Consolas,monospace;--sans:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--r:12px}
   *{box-sizing:border-box}
   html,body{margin:0}
-  body{
-    background:
-      radial-gradient(900px 420px at 82% -8%,rgba(122,74,214,.16),transparent 70%),
-      radial-gradient(700px 380px at 6% 4%,rgba(193,122,235,.09),transparent 68%),
-      var(--bg);
-    color:var(--text); font-family:var(--sans); font-size:15px; line-height:1.6;
-    -webkit-font-smoothing:antialiased;
-  }
+  body{background:radial-gradient(900px 420px at 82% -8%,rgba(122,74,214,.16),transparent 70%),radial-gradient(700px 380px at 6% 4%,rgba(193,122,235,.09),transparent 68%),var(--bg);color:var(--text);font-family:var(--sans);font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased}
   a{color:var(--accent);text-decoration:none}
   a:hover{text-decoration:underline}
   ::selection{background:rgba(193,122,235,.3)}
   :focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
-
   .wrap{max-width:1040px;margin:0 auto;padding:0 18px}
-
-  header{
-    position:sticky;top:0;z-index:20;
-    background:rgba(11,8,16,.86);backdrop-filter:blur(14px);
-    border-bottom:1px solid var(--line);
-  }
+  header{position:sticky;top:0;z-index:20;background:rgba(11,8,16,.86);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
   .bar{display:flex;align-items:center;gap:12px;height:58px}
-  .mark{
-    width:32px;height:32px;border-radius:9px;flex:0 0 auto;
-    background:var(--panel-2);border:1px solid var(--line);
-    display:grid;place-items:center;
-  }
+  .mark{width:32px;height:32px;border-radius:9px;flex:0 0 auto;background:var(--panel-2);border:1px solid var(--line);display:grid;place-items:center}
   .brand{font-weight:800;letter-spacing:-.03em;font-size:17px}
   .brand span{color:var(--muted);font-weight:600}
-  .pill{
-    font-family:var(--mono);font-size:11px;letter-spacing:.04em;
-    border:1px solid var(--line);background:var(--panel);
-    color:var(--muted);padding:4px 9px;border-radius:999px;
-  }
+  .pill{font-family:var(--mono);font-size:11px;letter-spacing:.04em;border:1px solid var(--line);background:var(--panel);color:var(--muted);padding:4px 9px;border-radius:999px}
   .pill.on{color:#8ff0b8;border-color:#22503a;background:#0e1d16}
   .spacer{flex:1}
-
-  .btn{
-    font:inherit;font-weight:650;font-size:13.5px;
-    display:inline-flex;align-items:center;gap:7px;
-    border-radius:9px;border:1px solid var(--line);
-    background:var(--panel-2);color:var(--text);
-    padding:9px 13px;cursor:pointer;transition:.14s;
-  }
+  .btn{font:inherit;font-weight:650;font-size:13.5px;display:inline-flex;align-items:center;gap:7px;border-radius:9px;border:1px solid var(--line);background:var(--panel-2);color:var(--text);padding:9px 13px;cursor:pointer;transition:.14s}
   .btn:hover{background:#271d33;border-color:#4d3a63}
-  .btn:active{transform:translateY(1px)}
   .btn[disabled]{opacity:.45;cursor:not-allowed}
   .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
   .btn.primary:hover{background:#cd93f1}
   .btn.ghost{background:transparent}
-  .btn.danger{background:#2a1216;border-color:#4d2028;color:#ffb9c2}
   .btn.sm{padding:6px 10px;font-size:12.5px;border-radius:8px}
-
   section{margin:34px 0}
   h1{font-size:clamp(28px,5vw,42px);line-height:1.08;letter-spacing:-.035em;margin:0 0 10px}
   h2{font-size:15px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 0 14px;font-weight:700}
-  h3{font-size:15px;margin:0 0 6px;letter-spacing:-.01em}
+  h3{font-size:15px;margin:0 0 6px}
   p{margin:0 0 12px}
   .lede{color:var(--muted);max-width:56ch;font-size:16px}
-
-  .card{
-    background:var(--panel);border:1px solid var(--line);
-    border-radius:var(--r);padding:18px;
-  }
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px}
   .grid{display:grid;gap:14px}
-  @media(min-width:760px){ .grid.two{grid-template-columns:1fr 1fr} }
-
-  .step{
-    font-family:var(--mono);font-size:11px;color:var(--accent);
-    letter-spacing:.12em;margin-bottom:8px;display:block;
-  }
-
-  label{display:block;font-size:12px;color:var(--muted);margin:0 0 5px;letter-spacing:.02em}
-  input,textarea{
-    font:inherit;width:100%;color:var(--text);
-    background:#08060c;border:1px solid var(--line);border-radius:9px;
-    padding:10px 12px;
-  }
+  @media(min-width:760px){.grid.two{grid-template-columns:1fr 1fr}}
+  .step{font-family:var(--mono);font-size:11px;color:var(--accent);letter-spacing:.12em;margin-bottom:8px;display:block}
+  label{display:block;font-size:12px;color:var(--muted);margin:0 0 5px}
+  input,textarea,select{font:inherit;width:100%;color:var(--text);background:#08060c;border:1px solid var(--line);border-radius:9px;padding:10px 12px}
+  select{cursor:pointer}
   input::placeholder,textarea::placeholder{color:#5f5570}
   textarea{font-family:var(--mono);font-size:12.5px;min-height:132px;resize:vertical;line-height:1.55}
-
+  .field{margin-bottom:10px}
+  .field[hidden]{display:none}
   .row{display:flex;gap:8px;flex-wrap:wrap}
-  .row > input{flex:1;min-width:180px}
-
-  pre{
-    font-family:var(--mono);font-size:12.5px;line-height:1.55;
-    background:#08060c;border:1px solid var(--line);border-radius:9px;
-    padding:12px;overflow:auto;margin:0 0 10px;white-space:pre-wrap;word-break:break-all;
-  }
+  .row>input{flex:1;min-width:180px}
+  pre{font-family:var(--mono);font-size:12.5px;line-height:1.55;background:#08060c;border:1px solid var(--line);border-radius:9px;padding:12px;overflow:auto;margin:0 0 10px;white-space:pre-wrap;word-break:break-all}
   code{font-family:var(--mono);font-size:.9em;background:#1a1424;padding:1px 5px;border-radius:5px}
-
   .out{border:1px solid var(--line);border-radius:var(--r);padding:14px;background:#0d0912}
   .out[hidden]{display:none}
-
-  .key{
-    font-family:var(--mono);font-size:17px;letter-spacing:.06em;
-    color:var(--accent);word-break:break-all;
-  }
-
+  .key{font-family:var(--mono);font-size:17px;letter-spacing:.06em;color:var(--accent);word-break:break-all}
   .meta{display:flex;gap:14px;flex-wrap:wrap;font-family:var(--mono);font-size:11.5px;color:var(--muted);margin-top:10px}
   .meta b{color:var(--text);font-weight:650}
-
   .agents{display:grid;gap:8px}
-  .agent{
-    display:flex;gap:10px;align-items:flex-start;
-    border:1px solid var(--line);border-radius:9px;padding:10px 12px;background:#0d0912;
-  }
+  .agent{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:9px;padding:10px 12px;background:#0d0912}
   .agent .slug{font-family:var(--mono);font-size:12px;color:var(--accent)}
   .agent p{margin:2px 0 0;font-size:13px;color:var(--muted)}
-
-  .banner{
-    border:1px solid #22503a;background:#0e1d16;color:#a9f5c6;
-    border-radius:var(--r);padding:12px 14px;font-size:13.5px;margin:0 0 18px;
-  }
+  .banner{border:1px solid #22503a;background:#0e1d16;color:#a9f5c6;border-radius:var(--r);padding:12px 14px;font-size:13.5px;margin:0 0 18px}
   .banner[hidden]{display:none}
-
+  .banner.warn{border-color:#4d3a12;background:#1d1608;color:#f5d08a}
+  .banner.bad{border-color:#4d2028;background:#2a1216;color:#ffb9c2}
   ul.docs{margin:0;padding-left:18px;color:var(--muted)}
   ul.docs li{margin-bottom:7px}
   ul.docs code{color:var(--text)}
-
+  .tier{font-family:var(--mono);font-size:10px;padding:2px 6px;border-radius:5px;background:#1a1424;color:var(--muted);margin-left:6px}
   footer{border-top:1px solid var(--line);margin-top:44px;padding:20px 0 40px;color:var(--muted);font-size:12.5px}
   .foot{display:flex;gap:14px;flex-wrap:wrap;justify-content:space-between}
-
-  #toast{
-    position:fixed;left:50%;bottom:20px;transform:translate(-50%,14px);
-    background:var(--panel-2);border:1px solid var(--line);border-radius:999px;
-    padding:9px 16px;font-size:13px;opacity:0;pointer-events:none;transition:.2s;z-index:40;
-  }
+  #toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,14px);background:var(--panel-2);border:1px solid var(--line);border-radius:999px;padding:9px 16px;font-size:13px;opacity:0;pointer-events:none;transition:.2s;z-index:40}
   #toast.show{opacity:1;transform:translate(-50%,0)}
 </style>
 </head>
@@ -152,18 +80,12 @@
 
 <header>
   <div class="wrap bar">
-    <div class="mark" aria-hidden="true">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#c17aeb" stroke-width="2.2" stroke-linecap="round">
-        <path d="M4 7h16M4 12h10M4 17h16"/>
-      </svg>
-    </div>
-    <div>
-      <div class="brand">San<span>Hub</span></div>
-    </div>
-    <span class="pill" id="ver">v4.0.0</span>
+    <div class="mark" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#c17aeb" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h10M4 17h16"/></svg></div>
+    <div class="brand">San<span>Hub</span></div>
+    <span class="pill" id="ver">v4.1.0</span>
     <span class="pill" id="mode">memuat…</span>
     <div class="spacer"></div>
-    <a class="btn sm ghost" href="#docs">Docs</a>
+    <a class="btn sm ghost" href="/status.html">Status</a>
   </div>
 </header>
 
@@ -171,14 +93,12 @@
 
   <section style="margin-top:30px">
     <h1>Hub buat executor.<br>Bukan template kosong.</h1>
-    <p class="lede">ESP, aim client bertingkat, movement, dan generator fitur AI per-game. Semua jalan dari satu chunk — key cuma buat gerbang, bukan buat nagih.</p>
-    <div class="banner" id="keylessBanner" hidden>
-      <b>Mode keyless aktif.</b> Gerbang key dimatikan di worker — langsung tempel loader, nggak perlu bikin key.
-    </div>
+    <p class="lede">ESP, aim client bertingkat, movement, dan generator fitur AI per-game. Semua jalan dari satu chunk.</p>
+    <div class="banner" id="keylessBanner" hidden><b>Mode keyless aktif.</b> Gerbang key dimatikan di worker — langsung tempel loader.</div>
     <div class="row">
       <a class="btn primary" href="#key">Ambil key</a>
       <a class="btn" href="#verify">Sudah punya key</a>
-      <a class="btn ghost" href="#agents">Lihat persona</a>
+      <a class="btn ghost" href="#provider">Setel provider AI</a>
     </div>
   </section>
 
@@ -188,30 +108,25 @@
       <div class="card">
         <span class="step">GENERATE</span>
         <h3>Bikin key baru</h3>
-        <p style="color:var(--muted);font-size:13.5px">Satu key terikat ke HWID pertama yang dipakai. Batas pemakaian diatur worker.</p>
+        <p style="color:var(--muted);font-size:13.5px">Satu key terikat ke HWID pertama yang dipakai.</p>
         <button class="btn primary" id="genBtn">Generate key</button>
         <div class="out" id="genOut" hidden style="margin-top:14px">
           <div class="key" id="genKey">—</div>
           <div class="meta" id="genMeta"></div>
           <div class="row" style="margin-top:12px">
             <button class="btn sm" id="genCopy">Copy key</button>
-            <button class="btn sm ghost" data-goto="verify">Pakai sekarang</button>
+            <button class="btn sm ghost" data-goto="provider">Setel provider</button>
           </div>
         </div>
       </div>
-
       <div class="card">
         <span class="step">RESET</span>
         <h3>Lepas HWID</h3>
         <p style="color:var(--muted);font-size:13.5px">Pindah perangkat? Reset dulu, jangan bikin key baru.</p>
         <label for="resetKey">Key</label>
         <input id="resetKey" placeholder="ESP-XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false">
-        <div class="row" style="margin-top:10px">
-          <button class="btn" id="resetBtn">Reset HWID</button>
-        </div>
-        <div class="out" id="resetOut" hidden style="margin-top:12px">
-          <p id="resetMsg" style="margin:0;font-size:13.5px"></p>
-        </div>
+        <div class="row" style="margin-top:10px"><button class="btn" id="resetBtn">Reset HWID</button></div>
+        <div class="out" id="resetOut" hidden style="margin-top:12px"><p id="resetMsg" style="margin:0;font-size:13.5px"></p></div>
       </div>
     </div>
   </section>
@@ -221,7 +136,7 @@
     <div class="card">
       <span class="step">VERIFY</span>
       <h3>Ambil loader</h3>
-      <p style="color:var(--muted);font-size:13.5px">Tempel key, salin loader, jalankan di Delta / Wave / Swift / Xeno. Sisa pemakaian berkurang tiap <code>/raw</code> dipanggil.</p>
+      <p style="color:var(--muted);font-size:13.5px">Tempel key, salin loader, jalankan di Delta / Wave / Swift / Xeno.</p>
       <div class="row">
         <input id="verKey" placeholder="ESP-XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false">
         <button class="btn primary" id="verBtn">Verifikasi</button>
@@ -229,42 +144,92 @@
       <div class="out" id="verOut" hidden style="margin-top:14px">
         <div class="meta" id="verMeta" style="margin:0 0 10px"></div>
         <pre id="verLoader">—</pre>
-        <div class="row">
-          <button class="btn sm primary" id="verCopy">Copy loader</button>
+        <div class="row"><button class="btn sm primary" id="verCopy">Copy loader</button></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="provider">
+    <h2>03 · Provider AI</h2>
+    <div class="banner warn" id="provBanner" hidden></div>
+    <div class="card">
+      <span class="step">MODEL</span>
+      <h3>Mau pakai model apa</h3>
+      <p style="color:var(--muted);font-size:13.5px">
+        Gemini itu bawaan dan gratis — nggak perlu diisi apa-apa. Provider lain pakai API key lo sendiri, format OpenAI, jadi modelnya bebas.
+        Setelan disimpan <b>per key</b> di server, jadi sekali setel langsung kepakai di script tanpa isi ulang.
+      </p>
+
+      <div class="grid two">
+        <div>
+          <div class="field">
+            <label for="provKeyFor">Setel untuk key</label>
+            <input id="provKeyFor" placeholder="ESP-XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false">
+          </div>
+          <div class="field">
+            <label for="provSel">Provider</label>
+            <select id="provSel"></select>
+          </div>
+          <div class="field" id="fKey" hidden>
+            <label for="provKey">API key provider</label>
+            <input id="provKey" placeholder="sk-…" autocomplete="off" spellcheck="false">
+          </div>
+          <div class="field" id="fBase" hidden>
+            <label for="provBase">Base URL (OpenAI-compatible)</label>
+            <input id="provBase" placeholder="https://host-nya/v1" autocomplete="off" spellcheck="false">
+          </div>
+          <div class="field">
+            <label for="provModel">Model</label>
+            <select id="provModel"></select>
+          </div>
+          <div class="row">
+            <button class="btn primary" id="provSave">Simpan ke key</button>
+            <button class="btn" id="provTest">Tes koneksi</button>
+            <button class="btn ghost" id="provClear">Hapus</button>
+          </div>
+        </div>
+        <div>
+          <div class="out" style="height:100%">
+            <div class="meta" style="margin:0 0 8px"><span>STATUS</span><b id="provState">belum dimuat</b></div>
+            <p style="color:var(--muted);font-size:13px;margin:0 0 10px" id="provHint">Isi key SanHub dulu buat lihat setelan tersimpan.</p>
+            <a id="provLink" href="#" target="_blank" rel="noopener" hidden>Ambil API key →</a>
+            <p style="color:var(--muted);font-size:12px;margin:14px 0 0">
+              Key provider disimpan di KV server, ikut expired bareng key SanHub. Kuota AI tetap 60/jam per key, provider apa pun.
+            </p>
+          </div>
         </div>
       </div>
     </div>
   </section>
 
   <section id="agents">
-    <h2>03 · Persona AI</h2>
-    <p class="lede" style="font-size:14px">Daftar ini yang dipakai tab AI. Tiap persona punya aturan keras sendiri — <code>aim-engineer</code> nggak akan nulis kamera di <code>Stepped</code>, <code>perf-guard</code> nggak akan iterasi workspace di dalam loop.</p>
+    <h2>04 · Persona AI</h2>
+    <p class="lede" style="font-size:14px">Tiap persona punya aturan keras sendiri — <code>aim-engineer</code> nggak akan nulis kamera di <code>Stepped</code>, <code>perf-guard</code> nggak akan iterasi workspace di dalam loop.</p>
     <div class="agents" id="agentList"><p style="color:var(--muted);font-size:13.5px">Memuat roster…</p></div>
   </section>
 
   <section id="docs">
-    <h2>04 · Docs</h2>
+    <h2>05 · Docs</h2>
     <div class="grid two">
       <div class="card">
         <h3>Pakai script</h3>
         <ul class="docs">
           <li>Buka game dulu, baru jalankan loader — kamera belum ada kalau di-inject pas loading.</li>
-          <li>Tab <b>Aim</b> selalu ada. Di game yang punya preset, aim nyala sendiri dengan setelan aman.</li>
-          <li>Mode <code>Silent</code> cuma menyentuh kamera saat tombol tembak ditekan. Kalau kamera game-nya custom, ganti ke <code>Mouse</code>.</li>
-          <li><code>Hitbox</code> di atas 1 bikin part tak terlihat yang ikut ke-weld. Matikan kalau ragdoll-nya aneh.</li>
-          <li>Tab <b>AI</b>: pilih persona → Scan → main manual 10–20 detik → Generate → baca kode → Run.</li>
+          <li>Tab <b>Aim</b> selalu ada. Di game berpreset, aim nyala sendiri dengan setelan aman.</li>
+          <li>Mode <code>Silent</code> cuma menyentuh kamera saat tembak ditekan. Kamera game custom? ganti ke <code>Mouse</code>.</li>
+          <li>Tab <b>AI</b>: setel provider di sini → pilih persona → Scan → main manual → Generate → Run.</li>
         </ul>
       </div>
       <div class="card">
         <h3>Endpoint</h3>
         <ul class="docs">
           <li><code>GET /api/config</code> — status keyless</li>
+          <li><code>GET /api/providers</code> — katalog + preset model</li>
+          <li><code>GET|POST /api/provider</code> — setelan per key</li>
           <li><code>GET /api/agents</code> — roster publik</li>
-          <li><code>POST /api/generate</code> — bikin key</li>
-          <li><code>POST /api/verify</code> — peek key + loader</li>
-          <li><code>POST /api/reset</code> — lepas HWID</li>
-          <li><code>POST /api/ai</code> — generate chunk</li>
-          <li><code>GET /raw?key=&amp;hwid=</code> — isi script</li>
+          <li><code>POST /api/generate</code> · <code>/api/verify</code> · <code>/api/reset</code></li>
+          <li><code>POST /api/ai</code> · <code>/api/ai-test</code></li>
+          <li><code>GET /raw?key=&amp;hwid=</code></li>
         </ul>
         <p style="color:var(--muted);font-size:13px;margin:12px 0 0">Rate limit generate 8/menit per IP. Kuota AI 60/jam per key.</p>
       </div>
@@ -275,8 +240,8 @@
 
 <footer>
   <div class="wrap foot">
-    <span>SanHub v4.0.0 · build lokal</span>
-    <span><a href="#key">Key</a> · <a href="#verify">Loader</a> · <a href="#agents">Persona</a> · <a href="#docs">Docs</a></span>
+    <span>SanHub v4.1.0</span>
+    <span><a href="#key">Key</a> · <a href="#verify">Loader</a> · <a href="#provider">Provider</a> · <a href="#agents">Persona</a> · <a href="/status.html">Status</a></span>
   </div>
 </footer>
 
@@ -287,86 +252,140 @@
   const $ = (s) => document.querySelector(s);
   const KEYRE = /^ESP-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/;
   let keyless = false;
+  const toast = (m) => { const t = $("#toast"); t.textContent = m; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 2200); };
+  const post = async (p, b) => { const r = await fetch(p, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(b || {}) }); return r.json().catch(() => ({ ok: false, error: "balasan tidak terbaca" })); };
+  const copy = async (t, ok) => { try { await navigator.clipboard.writeText(t); toast(ok || "Disalin"); } catch { toast("Gagal menyalin, salin manual"); } };
+  const keyIn = () => $("#provKeyFor").value.trim().toUpperCase();
 
-  const toast = (msg) => {
-    const t = $("#toast");
-    t.textContent = msg;
-    t.classList.add("show");
-    clearTimeout(t._h);
-    t._h = setTimeout(() => t.classList.remove("show"), 2200);
-  };
+  document.querySelectorAll("[data-goto]").forEach((b) => b.addEventListener("click", () => {
+    const el = document.getElementById(b.dataset.goto);
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  }));
 
-  const post = async (path, body) => {
-    const r = await fetch(path, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(body || {}),
+  fetch("/api/config").then((r) => r.json()).then((d) => {
+    keyless = d.keyless === true;
+    $("#mode").textContent = keyless ? "keyless" : "key wajib";
+    $("#mode").classList.toggle("on", keyless);
+    $("#keylessBanner").hidden = !keyless;
+    if (keyless) $("#verKey").placeholder = "kosongkan — mode keyless";
+  }).catch(() => { $("#mode").textContent = "config gagal"; });
+
+  fetch("/api/agents").then((r) => r.json()).then((d) => {
+    const list = $("#agentList");
+    if (!d.ok || !d.agents?.length) { list.innerHTML = '<p style="color:var(--muted);font-size:13.5px">Roster kosong.</p>'; return; }
+    list.innerHTML = "";
+    d.agents.forEach((a) => {
+      const el = document.createElement("div");
+      el.className = "agent";
+      el.innerHTML = '<div style="flex:1;min-width:0"><span class="slug"></span><p></p></div>';
+      el.querySelector(".slug").textContent = a.slug + (a.slug === d.default ? " · default" : "");
+      el.querySelector("p").textContent = (a.tag || "") + (a.when ? " — " + a.when : "");
+      list.appendChild(el);
     });
-    return r.json().catch(() => ({ ok: false, error: "balasan tidak terbaca" }));
-  };
+  }).catch(() => { $("#agentList").innerHTML = '<p style="color:var(--muted);font-size:13.5px">Gagal memuat roster.</p>'; });
 
-  const copy = async (text, okMsg) => {
-    try {
-      await navigator.clipboard.writeText(text);
-      toast(okMsg || "Disalin");
-    } catch {
-      toast("Gagal menyalin, salin manual");
+  const pSel = $("#provSel"), pKey = $("#provKey"), pBase = $("#provBase"), pModel = $("#provModel");
+  const pState = $("#provState"), pHint = $("#provHint"), pLink = $("#provLink");
+  let catalog = [];
+  const cur = () => catalog.find((x) => x.slug === pSel.value) || {};
+
+  const fillModels = (slug, pick) => {
+    const p = catalog.find((x) => x.slug === slug);
+    pModel.innerHTML = "";
+    if (!p || !p.models.length) {
+      const o = document.createElement("option");
+      o.value = "";
+      o.textContent = "— isi manual di script —";
+      pModel.appendChild(o);
+      return;
     }
+    p.models.forEach((m) => {
+      const o = document.createElement("option");
+      o.value = m.id;
+      o.textContent = m.label + " · " + m.tier;
+      pModel.appendChild(o);
+    });
+    if (pick) pModel.value = pick;
   };
 
-  document.querySelectorAll("[data-goto]").forEach((b) => {
-    b.addEventListener("click", () => {
-      const el = document.getElementById(b.dataset.goto);
-      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  const syncFields = () => {
+    const p = cur();
+    $("#fKey").hidden = !p.needsKey;
+    $("#fBase").hidden = !p.needsBase;
+    pHint.textContent = p.slug === "gemini"
+      ? "Bawaan. Pakai key Gemini milik pemilik hub; isi sendiri cuma kalau mau model lain."
+      : p.needsBase
+        ? "Base URL sampai /v1, model persis seperti provider-nya minta."
+        : "Ambil key di " + p.label + ", tempel di sini, jangan dibagikan.";
+    if (p.signup) { pLink.href = p.signup; pLink.hidden = false; } else pLink.hidden = true;
+    fillModels(p.slug);
+  };
+
+  fetch("/api/providers").then((r) => r.json()).then((d) => {
+    if (!d.ok) throw new Error();
+    catalog = d.providers || [];
+    pSel.innerHTML = "";
+    catalog.forEach((p) => {
+      const o = document.createElement("option");
+      o.value = p.slug;
+      o.textContent = p.label;
+      pSel.appendChild(o);
     });
+    syncFields();
+  }).catch(() => {
+    $("#provBanner").hidden = false;
+    $("#provBanner").textContent = "/api/providers tidak terjangkau — cek deploy worker.";
   });
 
-  // config
-  fetch("/api/config")
-    .then((r) => r.json())
-    .then((d) => {
-      keyless = d.keyless === true;
-      const m = $("#mode");
-      m.textContent = keyless ? "keyless" : "key wajib";
-      m.classList.toggle("on", keyless);
-      $("#keylessBanner").hidden = !keyless;
-      if (keyless) {
-        $("#verKey").value = "";
-        $("#verKey").placeholder = "kosongkan — mode keyless";
-      }
-    })
-    .catch(() => {
-      $("#mode").textContent = "config gagal";
-    });
+  pSel.addEventListener("change", syncFields);
 
-  // agents
-  fetch("/api/agents")
-    .then((r) => r.json())
-    .then((d) => {
-      const list = $("#agentList");
-      if (!d.ok || !Array.isArray(d.agents) || !d.agents.length) {
-        list.innerHTML = '<p style="color:var(--muted);font-size:13.5px">Roster kosong.</p>';
-        return;
-      }
-      list.innerHTML = "";
-      d.agents.forEach((a) => {
-        const el = document.createElement("div");
-        el.className = "agent";
-        el.innerHTML =
-          '<div style="flex:1;min-width:0">' +
-          '<span class="slug"></span>' +
-          '<p></p>' +
-          "</div>";
-        el.querySelector(".slug").textContent = a.slug + (a.slug === d.default ? " · default" : "");
-        el.querySelector("p").textContent = (a.tag || "") + (a.when ? " — " + a.when : "");
-        list.appendChild(el);
-      });
-    })
-    .catch(() => {
-      $("#agentList").innerHTML = '<p style="color:var(--muted);font-size:13.5px">Gagal memuat roster.</p>';
-    });
+  const loadProv = async () => {
+    const k = keyIn();
+    if (!KEYRE.test(k)) return;
+    const r = await fetch("/api/provider?key=" + k);
+    const d = await r.json().catch(() => ({}));
+    if (!d.ok) { pState.textContent = d.error || "gagal"; return; }
+    pSel.value = d.provider || "gemini";
+    syncFields();
+    if (d.model) pModel.value = d.model;
+    pKey.value = "";
+    pKey.placeholder = d.hasKey ? "tersimpan: " + d.keyMask + " (kosongkan = pakai ini)" : "sk-…";
+    pBase.value = d.baseUrl || "";
+    pState.textContent = d.hasKey || d.provider === "gemini" ? "tersimpan di server" : "belum disetel";
+  };
+  $("#provKeyFor").addEventListener("change", loadProv);
 
-  // generate
+  $("#provSave").addEventListener("click", async () => {
+    const k = keyIn();
+    if (!KEYRE.test(k)) return toast("Isi key SanHub dulu");
+    const p = cur();
+    if (p.needsKey && !pKey.value.trim()) return toast("API key provider masih kosong");
+    if (p.needsBase && !/^https:\/\//.test(pBase.value.trim())) return toast("Base URL harus https://");
+    const d = await post("/api/provider", { key: k, provider: pSel.value, apiKey: pKey.value.trim(), baseUrl: pBase.value.trim(), model: pModel.value });
+    pState.textContent = d.ok ? "tersimpan di server" : "gagal";
+    toast(d.ok ? "Provider tersimpan untuk key ini" : d.error || "gagal simpan");
+    if (d.ok) pKey.value = "";
+  });
+
+  $("#provClear").addEventListener("click", async () => {
+    const k = keyIn();
+    if (!KEYRE.test(k)) return toast("Isi key SanHub dulu");
+    const d = await post("/api/provider", { key: k, clear: true });
+    pState.textContent = d.ok ? "dihapus" : "gagal";
+    toast(d.ok ? "Balik ke Gemini bawaan" : d.error || "gagal");
+  });
+
+  $("#provTest").addEventListener("click", async () => {
+    const btn = $("#provTest");
+    btn.disabled = true;
+    pState.textContent = "menguji…";
+    const d = await post("/api/ai-test", { key: keyIn(), provider: pSel.value, apiKey: pKey.value.trim(), baseUrl: pBase.value.trim(), model: pModel.value });
+    btn.disabled = false;
+    pState.textContent = d.ok ? "ok · " + d.ms + "ms" : "gagal";
+    toast(d.ok ? "Koneksi ok: " + d.provider : d.error || "tes gagal");
+    if (!d.ok) pHint.textContent = d.error || "";
+  });
+
   $("#genBtn").addEventListener("click", async () => {
     const btn = $("#genBtn");
     btn.disabled = true;
@@ -376,12 +395,7 @@
     $("#genOut").hidden = false;
     $("#genKey").textContent = d.key;
     $("#genMeta").innerHTML = "";
-    const meta = [
-      ["berlaku", Math.round(d.expiresIn / 3600) + " jam"],
-      ["maks pakai", d.maxUses + "x"],
-      ["terikat", "HWID pertama"],
-    ];
-    meta.forEach(([k, v]) => {
+    [["berlaku", Math.round(d.expiresIn / 3600) + " jam"], ["maks pakai", d.maxUses + "x"]].forEach(([k, v]) => {
       const s = document.createElement("span");
       s.innerHTML = k + " <b></b>";
       s.querySelector("b").textContent = v;
@@ -389,14 +403,13 @@
     });
     localStorage.setItem("sanhub_key", d.key);
     $("#verKey").value = d.key;
+    $("#resetKey").value = d.key;
+    $("#provKeyFor").value = d.key;
     toast("Key dibuat");
   });
 
-  $("#genCopy").addEventListener("click", () => {
-    copy($("#genKey").textContent, "Key disalin");
-  });
+  $("#genCopy").addEventListener("click", () => copy($("#genKey").textContent, "Key disalin"));
 
-  // reset
   $("#resetBtn").addEventListener("click", async () => {
     const key = $("#resetKey").value.trim().toUpperCase();
     if (!KEYRE.test(key)) return toast("Format key tidak valid");
@@ -406,7 +419,6 @@
     $("#resetMsg").style.color = d.ok ? "#8ff0b8" : "#ffb9c2";
   });
 
-  // verify
   $("#verBtn").addEventListener("click", async () => {
     const key = $("#verKey").value.trim().toUpperCase();
     if (!keyless && !KEYRE.test(key)) return toast("Format key tidak valid");
@@ -419,31 +431,19 @@
     $("#verLoader").textContent = d.loader || "—";
     const parts = [];
     if (d.keyless) parts.push("keyless");
-    else {
-      parts.push("sisa " + Math.round(d.remaining / 3600) + " jam");
-      parts.push("pakai " + d.uses + "/" + d.maxUses);
-    }
-    parts.push("script " + ((d.script || "").length / 1024).toFixed(1) + " KB");
+    else { parts.push("sisa " + Math.round(d.remaining / 3600) + " jam"); parts.push("pakai " + d.uses + "/" + d.maxUses); }
     $("#verMeta").innerHTML = "";
-    parts.forEach((p) => {
-      const s = document.createElement("span");
-      s.textContent = p;
-      $("#verMeta").appendChild(s);
-    });
+    parts.forEach((p) => { const s = document.createElement("span"); s.textContent = p; $("#verMeta").appendChild(s); });
     localStorage.setItem("sanhub_key", key);
+    $("#provKeyFor").value = key;
+    loadProv();
     toast("Loader siap");
   });
 
-  $("#verCopy").addEventListener("click", () => {
-    copy($("#verLoader").textContent, "Loader disalin");
-  });
+  $("#verCopy").addEventListener("click", () => copy($("#verLoader").textContent, "Loader disalin"));
 
-  // restore key
   const saved = localStorage.getItem("sanhub_key");
-  if (saved) {
-    $("#verKey").value = saved;
-    $("#resetKey").value = saved;
-  }
+  if (saved) { $("#verKey").value = saved; $("#resetKey").value = saved; $("#provKeyFor").value = saved; loadProv(); }
 })();
 </script>
 </body>
