@@ -1,371 +1,449 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>SanHub — konsol akses</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b0810">
+<meta name="description" content="SanHub — hub executor Roblox dengan ESP, aim client, dan generator fitur AI.">
+<title>SanHub · hub</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23100c16'/%3E%3Cpath d='M9 11h14M9 16h9M9 21h14' stroke='%23c17aeb' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
-  /* Design contract
-     User + job: pengguna executor yang butuh key lalu satu baris loadstring.
-     First-read object: status key.
-     Primary action: copy loader.
-     Density: padat, mono untuk data, sans untuk kalimat.
-     Forbidden defaults: blob gradient besar, card grid, glassmorphism, hero copy. */
-  *{box-sizing:border-box;margin:0;padding:0}
   :root{
-    --bg:#08070a; --line:#232029; --line-2:#332e3d;
-    --accent:#c37be5; --ok:#6ee7a8; --bad:#f87171; --warn:#fbbf24;
-    --text:#eee9f7; --muted:#8a8199;
-    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-    --sans:ui-sans-serif,system-ui,"Segoe UI",Roboto,sans-serif;
-    --r:6px;
+    --bg:#0b0810; --panel:#100c16; --panel-2:#1e1728; --line:#3a2c4c;
+    --accent:#c17aeb; --accent-2:#7a4ad6; --accent-ink:#0b0810;
+    --text:#ece7f5; --muted:#968ca8; --ok:#1d6b45; --warn:#7a2a2a;
+    --mono:ui-monospace,SFMono-Regular,"JetBrains Mono",Menlo,Consolas,monospace;
+    --sans:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    --r:12px;
   }
-  body{min-height:100vh;background:var(--bg);color:var(--text);font-family:var(--sans);
-    display:flex;justify-content:center;padding:22px 16px 64px;
-    background-image:linear-gradient(var(--line) 1px,transparent 1px);
-    background-size:100% 44px;background-position:0 -1px}
-  .app{width:100%;max-width:600px}
-  .top{display:flex;align-items:center;justify-content:space-between;
-    border-bottom:1px solid var(--line-2);padding-bottom:12px;margin-bottom:4px}
-  .brand{display:flex;align-items:baseline;gap:9px;font-family:var(--mono);font-size:13px;letter-spacing:.14em}
-  .brand b{font-weight:700}
-  .ver{color:var(--muted);font-size:10px;letter-spacing:.08em}
-  .status{font-family:var(--mono);font-size:10px;letter-spacing:.1em;padding:4px 8px;
-    border:1px solid var(--line-2);border-radius:var(--r);color:var(--muted);white-space:nowrap}
-  .status[data-state="ok"]{color:var(--ok);border-color:rgba(110,231,168,.4)}
-  .status[data-state="bad"]{color:var(--bad);border-color:rgba(248,113,113,.4)}
-  .status[data-state="busy"]{color:var(--warn);border-color:rgba(251,191,36,.4)}
-  .step{display:grid;grid-template-columns:34px 1fr;gap:14px;padding:18px 0;
-    border-bottom:1px solid var(--line)}
-  .num{font-family:var(--mono);font-size:10px;color:var(--muted);padding-top:3px;letter-spacing:.1em}
-  h2{font-size:13.5px;font-weight:650;letter-spacing:.01em;margin-bottom:3px}
-  .sub{font-size:11.5px;color:var(--muted);line-height:1.6;margin-bottom:11px}
-  .sub b{color:var(--text);font-weight:600}
-  label.f{display:block;font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;
-    color:var(--muted);margin:0 0 5px}
-  input[type=text]{width:100%;background:#050407;border:1px solid var(--line-2);border-radius:var(--r);
-    padding:11px 12px;color:var(--accent);font-family:var(--mono);font-size:13px;letter-spacing:.06em}
-  input[type=text]::placeholder{color:#4c4557;letter-spacing:.04em}
-  input[type=text]:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
-  .row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
-  button{font-family:var(--sans);font-size:12.5px;font-weight:650;border-radius:var(--r);
-    padding:11px 14px;min-height:42px;cursor:pointer;border:1px solid var(--line-2);
-    background:#14121a;color:var(--text);transition:background .12s,border-color .12s}
-  button:hover:not(:disabled){background:#1c1924;border-color:#453e52}
-  button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-  button:disabled{opacity:.45;cursor:not-allowed}
-  button.primary{background:var(--accent);border-color:var(--accent);color:#160a20}
-  button.primary:hover:not(:disabled){background:#d29bef;border-color:#d29bef}
-  button.icon{padding:0;width:42px;flex:0 0 42px;font-size:15px}
-  .keyrow{display:flex;gap:8px}
-  .hint{font-family:var(--mono);font-size:10.5px;color:var(--muted);margin-top:9px;line-height:1.7;
-    min-height:15px}
-  .hint.bad{color:var(--bad)} .hint.ok{color:var(--ok)}
-  .agents{display:flex;flex-direction:column;gap:5px;margin-top:10px}
-  .agent{display:grid;grid-template-columns:20px 1fr;gap:9px;align-items:start;text-align:left;
-    background:transparent;border:1px solid var(--line);border-radius:var(--r);padding:9px 11px;
-    min-height:auto;font-weight:400}
-  .agent .em{font-size:13px;line-height:1.35}
-  .agent .n{font-size:12px;font-weight:650;display:block;margin-bottom:1px}
-  .agent .t{font-size:11px;color:var(--muted);line-height:1.5}
-  .agent[aria-checked="true"]{border-color:var(--accent);background:rgba(195,123,229,.07)}
-  .agent[aria-checked="true"] .n{color:var(--accent)}
-  .out{display:none} .out.show{display:block}
-  .tabs{display:flex;gap:4px;margin:12px 0 8px;border:1px solid var(--line);border-radius:var(--r);padding:3px}
-  .tab{flex:1;background:transparent;border:0;color:var(--muted);font-size:11px;padding:7px;min-height:34px}
-  .tab[aria-selected="true"]{background:#1d1926;color:var(--text)}
-  pre{background:#050407;border:1px solid var(--line);border-radius:var(--r);padding:12px;
-    font-family:var(--mono);font-size:11px;line-height:1.65;color:#c6b9dc;max-height:240px;
-    overflow:auto;white-space:pre-wrap;word-break:break-word}
-  .meta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;
-    font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:9px}
-  .bar{height:3px;background:var(--line);border-radius:2px;overflow:hidden;margin-top:10px}
-  .bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .3s}
-  footer{font-size:11px;color:var(--muted);line-height:1.75;margin-top:18px}
-  footer b{color:var(--text)}
-  #toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,14px);opacity:0;
-    background:#16121d;border:1px solid var(--line-2);border-radius:var(--r);padding:10px 14px;
-    font-size:12px;transition:opacity .18s,transform .18s;pointer-events:none;max-width:88vw}
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    background:
+      radial-gradient(900px 420px at 82% -8%,rgba(122,74,214,.16),transparent 70%),
+      radial-gradient(700px 380px at 6% 4%,rgba(193,122,235,.09),transparent 68%),
+      var(--bg);
+    color:var(--text); font-family:var(--sans); font-size:15px; line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+  ::selection{background:rgba(193,122,235,.3)}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+
+  .wrap{max-width:1040px;margin:0 auto;padding:0 18px}
+
+  header{
+    position:sticky;top:0;z-index:20;
+    background:rgba(11,8,16,.86);backdrop-filter:blur(14px);
+    border-bottom:1px solid var(--line);
+  }
+  .bar{display:flex;align-items:center;gap:12px;height:58px}
+  .mark{
+    width:32px;height:32px;border-radius:9px;flex:0 0 auto;
+    background:var(--panel-2);border:1px solid var(--line);
+    display:grid;place-items:center;
+  }
+  .brand{font-weight:800;letter-spacing:-.03em;font-size:17px}
+  .brand span{color:var(--muted);font-weight:600}
+  .pill{
+    font-family:var(--mono);font-size:11px;letter-spacing:.04em;
+    border:1px solid var(--line);background:var(--panel);
+    color:var(--muted);padding:4px 9px;border-radius:999px;
+  }
+  .pill.on{color:#8ff0b8;border-color:#22503a;background:#0e1d16}
+  .spacer{flex:1}
+
+  .btn{
+    font:inherit;font-weight:650;font-size:13.5px;
+    display:inline-flex;align-items:center;gap:7px;
+    border-radius:9px;border:1px solid var(--line);
+    background:var(--panel-2);color:var(--text);
+    padding:9px 13px;cursor:pointer;transition:.14s;
+  }
+  .btn:hover{background:#271d33;border-color:#4d3a63}
+  .btn:active{transform:translateY(1px)}
+  .btn[disabled]{opacity:.45;cursor:not-allowed}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  .btn.primary:hover{background:#cd93f1}
+  .btn.ghost{background:transparent}
+  .btn.danger{background:#2a1216;border-color:#4d2028;color:#ffb9c2}
+  .btn.sm{padding:6px 10px;font-size:12.5px;border-radius:8px}
+
+  section{margin:34px 0}
+  h1{font-size:clamp(28px,5vw,42px);line-height:1.08;letter-spacing:-.035em;margin:0 0 10px}
+  h2{font-size:15px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 0 14px;font-weight:700}
+  h3{font-size:15px;margin:0 0 6px;letter-spacing:-.01em}
+  p{margin:0 0 12px}
+  .lede{color:var(--muted);max-width:56ch;font-size:16px}
+
+  .card{
+    background:var(--panel);border:1px solid var(--line);
+    border-radius:var(--r);padding:18px;
+  }
+  .grid{display:grid;gap:14px}
+  @media(min-width:760px){ .grid.two{grid-template-columns:1fr 1fr} }
+
+  .step{
+    font-family:var(--mono);font-size:11px;color:var(--accent);
+    letter-spacing:.12em;margin-bottom:8px;display:block;
+  }
+
+  label{display:block;font-size:12px;color:var(--muted);margin:0 0 5px;letter-spacing:.02em}
+  input,textarea{
+    font:inherit;width:100%;color:var(--text);
+    background:#08060c;border:1px solid var(--line);border-radius:9px;
+    padding:10px 12px;
+  }
+  input::placeholder,textarea::placeholder{color:#5f5570}
+  textarea{font-family:var(--mono);font-size:12.5px;min-height:132px;resize:vertical;line-height:1.55}
+
+  .row{display:flex;gap:8px;flex-wrap:wrap}
+  .row > input{flex:1;min-width:180px}
+
+  pre{
+    font-family:var(--mono);font-size:12.5px;line-height:1.55;
+    background:#08060c;border:1px solid var(--line);border-radius:9px;
+    padding:12px;overflow:auto;margin:0 0 10px;white-space:pre-wrap;word-break:break-all;
+  }
+  code{font-family:var(--mono);font-size:.9em;background:#1a1424;padding:1px 5px;border-radius:5px}
+
+  .out{border:1px solid var(--line);border-radius:var(--r);padding:14px;background:#0d0912}
+  .out[hidden]{display:none}
+
+  .key{
+    font-family:var(--mono);font-size:17px;letter-spacing:.06em;
+    color:var(--accent);word-break:break-all;
+  }
+
+  .meta{display:flex;gap:14px;flex-wrap:wrap;font-family:var(--mono);font-size:11.5px;color:var(--muted);margin-top:10px}
+  .meta b{color:var(--text);font-weight:650}
+
+  .agents{display:grid;gap:8px}
+  .agent{
+    display:flex;gap:10px;align-items:flex-start;
+    border:1px solid var(--line);border-radius:9px;padding:10px 12px;background:#0d0912;
+  }
+  .agent .slug{font-family:var(--mono);font-size:12px;color:var(--accent)}
+  .agent p{margin:2px 0 0;font-size:13px;color:var(--muted)}
+
+  .banner{
+    border:1px solid #22503a;background:#0e1d16;color:#a9f5c6;
+    border-radius:var(--r);padding:12px 14px;font-size:13.5px;margin:0 0 18px;
+  }
+  .banner[hidden]{display:none}
+
+  ul.docs{margin:0;padding-left:18px;color:var(--muted)}
+  ul.docs li{margin-bottom:7px}
+  ul.docs code{color:var(--text)}
+
+  footer{border-top:1px solid var(--line);margin-top:44px;padding:20px 0 40px;color:var(--muted);font-size:12.5px}
+  .foot{display:flex;gap:14px;flex-wrap:wrap;justify-content:space-between}
+
+  #toast{
+    position:fixed;left:50%;bottom:20px;transform:translate(-50%,14px);
+    background:var(--panel-2);border:1px solid var(--line);border-radius:999px;
+    padding:9px 16px;font-size:13px;opacity:0;pointer-events:none;transition:.2s;z-index:40;
+  }
   #toast.show{opacity:1;transform:translate(-50%,0)}
-  @media (max-width:430px){
-    .step{grid-template-columns:1fr;gap:6px}
-    .num{padding-top:0}
-  }
-  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
-<div class="app">
-  <div class="top">
-    <div class="brand"><b>SANHUB</b><span class="ver">v3.5.0</span></div>
-    <span class="status" id="status" data-state="idle">BELUM TERVERIFIKASI</span>
+
+<header>
+  <div class="wrap bar">
+    <div class="mark" aria-hidden="true">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#c17aeb" stroke-width="2.2" stroke-linecap="round">
+        <path d="M4 7h16M4 12h10M4 17h16"/>
+      </svg>
+    </div>
+    <div>
+      <div class="brand">San<span>Hub</span></div>
+    </div>
+    <span class="pill" id="ver">v4.0.0</span>
+    <span class="pill" id="mode">memuat…</span>
+    <div class="spacer"></div>
+    <a class="btn sm ghost" href="#docs">Docs</a>
   </div>
+</header>
 
-  <section class="step">
-    <div class="num">01</div>
-    <div>
-      <h2>Ambil key</h2>
-      <p class="sub">Berlaku <b>24 jam</b>, maksimal <b>5 eksekusi</b>, terikat ke perangkat pertama.</p>
-      <label class="f" for="keyField">KEY</label>
-      <div class="keyrow">
-        <input id="keyField" type="text" placeholder="ESP-XXXX-XXXX-XXXX" spellcheck="false" autocomplete="off" />
-        <button class="icon" id="copyKey" aria-label="Copy key" title="Copy key">⧉</button>
-      </div>
-      <div class="row">
-        <button class="primary" id="getKey">Generate key</button>
-        <button id="resetHwid">Reset HWID</button>
-      </div>
-      <p class="hint" id="keyState">—</p>
+<main class="wrap">
+
+  <section style="margin-top:30px">
+    <h1>Hub buat executor.<br>Bukan template kosong.</h1>
+    <p class="lede">ESP, aim client bertingkat, movement, dan generator fitur AI per-game. Semua jalan dari satu chunk — key cuma buat gerbang, bukan buat nagih.</p>
+    <div class="banner" id="keylessBanner" hidden>
+      <b>Mode keyless aktif.</b> Gerbang key dimatikan di worker — langsung tempel loader, nggak perlu bikin key.
+    </div>
+    <div class="row">
+      <a class="btn primary" href="#key">Ambil key</a>
+      <a class="btn" href="#verify">Sudah punya key</a>
+      <a class="btn ghost" href="#agents">Lihat persona</a>
     </div>
   </section>
 
-  <section class="step">
-    <div class="num">02</div>
-    <div>
-      <h2>Pilih persona</h2>
-      <p class="sub">Persona menentukan gaya kode dari tab AI. Bisa diganti di dalam game.</p>
-      <div class="agents" id="agents" role="radiogroup" aria-label="Persona generator"></div>
-      <p class="hint" id="agentState">memuat roster…</p>
-    </div>
-  </section>
-
-  <section class="step">
-    <div class="num">03</div>
-    <div>
-      <h2>Ambil script</h2>
-      <p class="sub">Tempel satu baris loadstring di executor. Tab <b>Script Penuh</b> hanya untuk debug.</p>
-      <button class="primary" id="verify" disabled>Verifikasi key</button>
-      <div class="out" id="out">
-        <div class="tabs" role="tablist">
-          <button class="tab" role="tab" aria-selected="true" data-mode="loader">Loadstring</button>
-          <button class="tab" role="tab" aria-selected="false" data-mode="full">Script Penuh</button>
+  <section id="key">
+    <h2>01 · Gerbang</h2>
+    <div class="grid two">
+      <div class="card">
+        <span class="step">GENERATE</span>
+        <h3>Bikin key baru</h3>
+        <p style="color:var(--muted);font-size:13.5px">Satu key terikat ke HWID pertama yang dipakai. Batas pemakaian diatur worker.</p>
+        <button class="btn primary" id="genBtn">Generate key</button>
+        <div class="out" id="genOut" hidden style="margin-top:14px">
+          <div class="key" id="genKey">—</div>
+          <div class="meta" id="genMeta"></div>
+          <div class="row" style="margin-top:12px">
+            <button class="btn sm" id="genCopy">Copy key</button>
+            <button class="btn sm ghost" data-goto="verify">Pakai sekarang</button>
+          </div>
         </div>
-        <pre id="code"></pre>
-        <button class="primary" id="copyCode" style="width:100%;margin-top:8px">Copy</button>
-        <div class="bar"><i id="bar"></i></div>
-        <div class="meta"><span id="usage"></span><span id="expiry"></span></div>
+      </div>
+
+      <div class="card">
+        <span class="step">RESET</span>
+        <h3>Lepas HWID</h3>
+        <p style="color:var(--muted);font-size:13.5px">Pindah perangkat? Reset dulu, jangan bikin key baru.</p>
+        <label for="resetKey">Key</label>
+        <input id="resetKey" placeholder="ESP-XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false">
+        <div class="row" style="margin-top:10px">
+          <button class="btn" id="resetBtn">Reset HWID</button>
+        </div>
+        <div class="out" id="resetOut" hidden style="margin-top:12px">
+          <p id="resetMsg" style="margin:0;font-size:13.5px"></p>
+        </div>
       </div>
     </div>
   </section>
 
-  <footer>Butuh executor dengan <b>loadstring</b> dan <b>Drawing</b>.<br />Kalau UI di dalam game tidak muncul, jalankan lewat Loadstring, bukan Script Penuh.</footer>
-</div>
+  <section id="verify">
+    <h2>02 · Loader</h2>
+    <div class="card">
+      <span class="step">VERIFY</span>
+      <h3>Ambil loader</h3>
+      <p style="color:var(--muted);font-size:13.5px">Tempel key, salin loader, jalankan di Delta / Wave / Swift / Xeno. Sisa pemakaian berkurang tiap <code>/raw</code> dipanggil.</p>
+      <div class="row">
+        <input id="verKey" placeholder="ESP-XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false">
+        <button class="btn primary" id="verBtn">Verifikasi</button>
+      </div>
+      <div class="out" id="verOut" hidden style="margin-top:14px">
+        <div class="meta" id="verMeta" style="margin:0 0 10px"></div>
+        <pre id="verLoader">—</pre>
+        <div class="row">
+          <button class="btn sm primary" id="verCopy">Copy loader</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="agents">
+    <h2>03 · Persona AI</h2>
+    <p class="lede" style="font-size:14px">Daftar ini yang dipakai tab AI. Tiap persona punya aturan keras sendiri — <code>aim-engineer</code> nggak akan nulis kamera di <code>Stepped</code>, <code>perf-guard</code> nggak akan iterasi workspace di dalam loop.</p>
+    <div class="agents" id="agentList"><p style="color:var(--muted);font-size:13.5px">Memuat roster…</p></div>
+  </section>
+
+  <section id="docs">
+    <h2>04 · Docs</h2>
+    <div class="grid two">
+      <div class="card">
+        <h3>Pakai script</h3>
+        <ul class="docs">
+          <li>Buka game dulu, baru jalankan loader — kamera belum ada kalau di-inject pas loading.</li>
+          <li>Tab <b>Aim</b> selalu ada. Di game yang punya preset, aim nyala sendiri dengan setelan aman.</li>
+          <li>Mode <code>Silent</code> cuma menyentuh kamera saat tombol tembak ditekan. Kalau kamera game-nya custom, ganti ke <code>Mouse</code>.</li>
+          <li><code>Hitbox</code> di atas 1 bikin part tak terlihat yang ikut ke-weld. Matikan kalau ragdoll-nya aneh.</li>
+          <li>Tab <b>AI</b>: pilih persona → Scan → main manual 10–20 detik → Generate → baca kode → Run.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Endpoint</h3>
+        <ul class="docs">
+          <li><code>GET /api/config</code> — status keyless</li>
+          <li><code>GET /api/agents</code> — roster publik</li>
+          <li><code>POST /api/generate</code> — bikin key</li>
+          <li><code>POST /api/verify</code> — peek key + loader</li>
+          <li><code>POST /api/reset</code> — lepas HWID</li>
+          <li><code>POST /api/ai</code> — generate chunk</li>
+          <li><code>GET /raw?key=&amp;hwid=</code> — isi script</li>
+        </ul>
+        <p style="color:var(--muted);font-size:13px;margin:12px 0 0">Rate limit generate 8/menit per IP. Kuota AI 60/jam per key.</p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <span>SanHub v4.0.0 · build lokal</span>
+    <span><a href="#key">Key</a> · <a href="#verify">Loader</a> · <a href="#agents">Persona</a> · <a href="#docs">Docs</a></span>
+  </div>
+</footer>
+
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script>
-(function () {
-  var $ = function (id) { return document.getElementById(id); };
-  var keyField = $("keyField"), codeEl = $("code"), out = $("out"), statusEl = $("status");
-  var keyState = $("keyState"), agentState = $("agentState"), bar = $("bar");
-  var data = null, mode = "loader", agent = "luau-scripter", tick = null;
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const KEYRE = /^ESP-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/;
+  let keyless = false;
 
-  var FALLBACK = [
-    { slug: "luau-scripter", name: "Luau Systems Scripter", emoji: "🔧", tag: "Default. Logika fitur, remote, loop aman." },
-    { slug: "remote-cartographer", name: "Remote Cartographer", emoji: "📡", tag: "Baca remote + prompt." },
-    { slug: "prompt-engineer", name: "Prompt Engineer", emoji: "🧬", tag: "Ubah tujuan kabur jadi spesifikasi." },
-    { slug: "ui-builder", name: "UI Builder", emoji: "🎛️", tag: "Panel kecil in-game." },
-    { slug: "perf-guard", name: "Performance Guard", emoji: "⚡", tag: "Audit beban." },
-    { slug: "reality-checker", name: "Reality Checker", emoji: "🔍", tag: "Jujur soal batasan." }
-  ];
-
-  function toast(m) {
-    var t = $("toast");
-    t.textContent = m;
+  const toast = (msg) => {
+    const t = $("#toast");
+    t.textContent = msg;
     t.classList.add("show");
-    clearTimeout(t._id);
-    t._id = setTimeout(function () { t.classList.remove("show"); }, 2600);
-  }
+    clearTimeout(t._h);
+    t._h = setTimeout(() => t.classList.remove("show"), 2200);
+  };
 
-  function say(el, msg, cls) {
-    el.textContent = msg;
-    el.className = "hint" + (cls ? " " + cls : "");
-  }
-
-  function copy(text, label) {
-    var done = function () { toast(label + " disalin"); };
-    if (navigator.clipboard && window.isSecureContext) {
-      navigator.clipboard.writeText(text).then(done, function () { fb(text, done); });
-    } else fb(text, done);
-  }
-
-  function fb(text, done) {
-    var ta = document.createElement("textarea");
-    ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
-    document.body.appendChild(ta); ta.select();
-    try { document.execCommand("copy"); done(); } catch (e) { toast("Gagal menyalin"); }
-    document.body.removeChild(ta);
-  }
-
-  function paintRoster(list) {
-    var box = $("agents");
-    box.textContent = "";
-    list.forEach(function (a) {
-      var b = document.createElement("button");
-      b.type = "button";
-      b.className = "agent";
-      b.setAttribute("role", "radio");
-      b.setAttribute("aria-checked", String(a.slug === agent));
-      b.dataset.slug = a.slug;
-      var em = document.createElement("span"); em.className = "em"; em.textContent = a.emoji || "•";
-      var wrap = document.createElement("span");
-      var n = document.createElement("span"); n.className = "n"; n.textContent = a.name;
-      var t = document.createElement("span"); t.className = "t"; t.textContent = a.tag || a.when || "";
-      wrap.appendChild(n); wrap.appendChild(t);
-      b.appendChild(em); b.appendChild(wrap);
-      b.addEventListener("click", function () {
-        agent = a.slug;
-        [].forEach.call(box.children, function (c) {
-          c.setAttribute("aria-checked", String(c.dataset.slug === agent));
-        });
-        say(agentState, "dipakai: " + a.name, "ok");
-        if (data) render();
-      });
-      box.appendChild(b);
+  const post = async (path, body) => {
+    const r = await fetch(path, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body || {}),
     });
-    var first = list.filter(function (x) { return x.slug === agent; })[0] || list[0];
-    if (first) say(agentState, "dipakai: " + first.name, "ok");
-  }
+    return r.json().catch(() => ({ ok: false, error: "balasan tidak terbaca" }));
+  };
 
-  function loaderText() {
-    if (!data) return "";
-    return 'getgenv().__SANHUB_AGENT = "' + agent + '"\n' + data.loader;
-  }
-
-  function render() {
-    codeEl.textContent = mode === "loader" ? loaderText() : data.script;
-  }
-
-  function state(s, label) {
-    statusEl.dataset.state = s;
-    statusEl.textContent = label;
-  }
-
-  function countdown(sec) {
-    var btn = $("getKey"), left = sec;
-    clearInterval(tick);
-    btn.disabled = true;
-    btn.textContent = "Tunggu " + left + "s";
-    tick = setInterval(function () {
-      left--;
-      if (left <= 0) {
-        clearInterval(tick);
-        btn.disabled = false;
-        btn.textContent = "Generate key";
-      } else btn.textContent = "Tunggu " + left + "s";
-    }, 1000);
-  }
-
-  async function verifyKey(silent) {
-    var key = keyField.value.trim().toUpperCase();
-    if (!key) { say(keyState, "isi key dulu", "bad"); return; }
-    var btn = $("verify");
-    btn.disabled = true;
-    btn.textContent = "Memeriksa…";
-    state("busy", "MEMERIKSA");
+  const copy = async (text, okMsg) => {
     try {
-      var res = await fetch("/api/verify", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ key: key, agent: agent })
-      });
-      var o = await res.json();
-      if (!o.ok) throw new Error(o.error || "key tidak valid");
-      data = o;
-      render();
-      out.classList.add("show");
-      state("ok", o.keyless ? "KEYLESS" : "TERVERIFIKASI");
-      say(keyState, o.keyless ? "mode keyless" : "key valid · sisa " + Math.floor(o.remaining / 60) + " menit", "ok");
-      $("usage").textContent = o.keyless ? "" : "eksekusi " + o.uses + "/" + o.maxUses;
-      $("expiry").textContent = o.keyless ? "" : "sisa " + Math.floor(o.remaining / 3600) + " jam";
-      bar.style.width = o.keyless ? "100%" : Math.min(100, (o.uses / Math.max(o.maxUses, 1)) * 100) + "%";
-      if (!silent) toast("script terbuka");
-    } catch (e) {
-      out.classList.remove("show");
-      state("bad", "GAGAL");
-      say(keyState, e.message, "bad");
-      toast(e.message);
-    } finally {
-      btn.disabled = false;
-      btn.textContent = "Verifikasi key";
+      await navigator.clipboard.writeText(text);
+      toast(okMsg || "Disalin");
+    } catch {
+      toast("Gagal menyalin, salin manual");
     }
-  }
+  };
 
-  $("getKey").addEventListener("click", async function () {
-    var btn = this;
-    btn.disabled = true;
-    btn.textContent = "Membuat…";
-    try {
-      var res = await fetch("/api/generate", { method: "POST" });
-      var o = await res.json();
-      if (!o.ok) {
-        if (res.status === 429) { countdown(o.retryAfter || 60); return; }
-        throw new Error(o.error || "gagal membuat key");
-      }
-      keyField.value = o.key;
-      localStorage.setItem("sanhub_key", o.key);
-      await verifyKey(true);
-      toast("key dibuat");
-    } catch (e) {
-      toast(e.message);
-      btn.disabled = false;
-      btn.textContent = "Generate key";
-    }
-  });
-
-  $("copyKey").addEventListener("click", function () {
-    var v = keyField.value.trim();
-    if (!v) return say(keyState, "belum ada key", "bad");
-    copy(v, "key");
-  });
-
-  $("resetHwid").addEventListener("click", async function () {
-    var key = keyField.value.trim().toUpperCase();
-    if (!key) return say(keyState, "belum ada key", "bad");
-    try {
-      var res = await fetch("/api/reset", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ key: key })
-      });
-      var o = await res.json();
-      if (!o.ok) throw new Error(o.error || "gagal reset");
-      say(keyState, o.message, "ok");
-    } catch (e) { say(keyState, e.message, "bad"); }
-  });
-
-  $("verify").addEventListener("click", function () { verifyKey(false); });
-  $("copyCode").addEventListener("click", function () {
-    if (!data) return;
-    copy(mode === "loader" ? loaderText() : data.script, "script");
-  });
-
-  document.querySelectorAll(".tab").forEach(function (tab) {
-    tab.addEventListener("click", function () {
-      document.querySelectorAll(".tab").forEach(function (t) { t.setAttribute("aria-selected", "false"); });
-      tab.setAttribute("aria-selected", "true");
-      mode = tab.dataset.mode;
-      if (data) render();
+  document.querySelectorAll("[data-goto]").forEach((b) => {
+    b.addEventListener("click", () => {
+      const el = document.getElementById(b.dataset.goto);
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
     });
   });
 
-  keyField.value = localStorage.getItem("sanhub_key") || "";
-  keyField.addEventListener("input", function () { $("verify").disabled = !keyField.value.trim(); });
-  keyField.addEventListener("keydown", function (e) { if (e.key === "Enter") verifyKey(false); });
-
-  fetch("/api/agents")
-    .then(function (r) { return r.json(); })
-    .then(function (o) { paintRoster(o && o.agents && o.agents.length ? o.agents : FALLBACK); })
-    .catch(function () { paintRoster(FALLBACK); });
-
+  // config
   fetch("/api/config")
-    .then(function (r) { return r.json(); })
-    .then(function (c) {
-      if (c.keyless) {
-        $("getKey").parentElement.style.display = "none";
-        verifyKey(true);
+    .then((r) => r.json())
+    .then((d) => {
+      keyless = d.keyless === true;
+      const m = $("#mode");
+      m.textContent = keyless ? "keyless" : "key wajib";
+      m.classList.toggle("on", keyless);
+      $("#keylessBanner").hidden = !keyless;
+      if (keyless) {
+        $("#verKey").value = "";
+        $("#verKey").placeholder = "kosongkan — mode keyless";
       }
     })
-    .catch(function () {});
+    .catch(() => {
+      $("#mode").textContent = "config gagal";
+    });
+
+  // agents
+  fetch("/api/agents")
+    .then((r) => r.json())
+    .then((d) => {
+      const list = $("#agentList");
+      if (!d.ok || !Array.isArray(d.agents) || !d.agents.length) {
+        list.innerHTML = '<p style="color:var(--muted);font-size:13.5px">Roster kosong.</p>';
+        return;
+      }
+      list.innerHTML = "";
+      d.agents.forEach((a) => {
+        const el = document.createElement("div");
+        el.className = "agent";
+        el.innerHTML =
+          '<div style="flex:1;min-width:0">' +
+          '<span class="slug"></span>' +
+          '<p></p>' +
+          "</div>";
+        el.querySelector(".slug").textContent = a.slug + (a.slug === d.default ? " · default" : "");
+        el.querySelector("p").textContent = (a.tag || "") + (a.when ? " — " + a.when : "");
+        list.appendChild(el);
+      });
+    })
+    .catch(() => {
+      $("#agentList").innerHTML = '<p style="color:var(--muted);font-size:13.5px">Gagal memuat roster.</p>';
+    });
+
+  // generate
+  $("#genBtn").addEventListener("click", async () => {
+    const btn = $("#genBtn");
+    btn.disabled = true;
+    const d = await post("/api/generate");
+    btn.disabled = false;
+    if (!d.ok) return toast(d.error || "gagal generate");
+    $("#genOut").hidden = false;
+    $("#genKey").textContent = d.key;
+    $("#genMeta").innerHTML = "";
+    const meta = [
+      ["berlaku", Math.round(d.expiresIn / 3600) + " jam"],
+      ["maks pakai", d.maxUses + "x"],
+      ["terikat", "HWID pertama"],
+    ];
+    meta.forEach(([k, v]) => {
+      const s = document.createElement("span");
+      s.innerHTML = k + " <b></b>";
+      s.querySelector("b").textContent = v;
+      $("#genMeta").appendChild(s);
+    });
+    localStorage.setItem("sanhub_key", d.key);
+    $("#verKey").value = d.key;
+    toast("Key dibuat");
+  });
+
+  $("#genCopy").addEventListener("click", () => {
+    copy($("#genKey").textContent, "Key disalin");
+  });
+
+  // reset
+  $("#resetBtn").addEventListener("click", async () => {
+    const key = $("#resetKey").value.trim().toUpperCase();
+    if (!KEYRE.test(key)) return toast("Format key tidak valid");
+    const d = await post("/api/reset", { key });
+    $("#resetOut").hidden = false;
+    $("#resetMsg").textContent = d.ok ? d.message : d.error || "gagal reset";
+    $("#resetMsg").style.color = d.ok ? "#8ff0b8" : "#ffb9c2";
+  });
+
+  // verify
+  $("#verBtn").addEventListener("click", async () => {
+    const key = $("#verKey").value.trim().toUpperCase();
+    if (!keyless && !KEYRE.test(key)) return toast("Format key tidak valid");
+    const btn = $("#verBtn");
+    btn.disabled = true;
+    const d = await post("/api/verify", { key });
+    btn.disabled = false;
+    if (!d.ok) return toast(d.error || "key ditolak");
+    $("#verOut").hidden = false;
+    $("#verLoader").textContent = d.loader || "—";
+    const parts = [];
+    if (d.keyless) parts.push("keyless");
+    else {
+      parts.push("sisa " + Math.round(d.remaining / 3600) + " jam");
+      parts.push("pakai " + d.uses + "/" + d.maxUses);
+    }
+    parts.push("script " + ((d.script || "").length / 1024).toFixed(1) + " KB");
+    $("#verMeta").innerHTML = "";
+    parts.forEach((p) => {
+      const s = document.createElement("span");
+      s.textContent = p;
+      $("#verMeta").appendChild(s);
+    });
+    localStorage.setItem("sanhub_key", key);
+    toast("Loader siap");
+  });
+
+  $("#verCopy").addEventListener("click", () => {
+    copy($("#verLoader").textContent, "Loader disalin");
+  });
+
+  // restore key
+  const saved = localStorage.getItem("sanhub_key");
+  if (saved) {
+    $("#verKey").value = saved;
+    $("#resetKey").value = saved;
+  }
 })();
 </script>
 </body>
