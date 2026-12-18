@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Player ESP</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{--bg:#0a0710;--card:rgba(24,16,32,.72);--line:rgba(196,120,255,.18);--accent:#c37be5;--text:#ece7f5;--muted:#9a8fae}
+  body{min-height:100vh;background:radial-gradient(900px 500px at 15% -10%,rgba(195,123,229,.22),transparent 60%),radial-gradient(700px 400px at 90% 10%,rgba(255,92,92,.16),transparent 60%),var(--bg);color:var(--text);font-family:ui-sans-serif,system-ui,"Segoe UI",Roboto,sans-serif;display:flex;justify-content:center;padding:48px 20px 80px}
+  .wrap{width:100%;max-width:640px}
+  .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px}
+  .brand{display:flex;align-items:center;gap:12px}
+  .dot{width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 14px var(--accent)}
+  .brand h1{font-size:17px;letter-spacing:.14em;text-transform:uppercase;font-weight:700}
+  .pill{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:6px 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:26px;backdrop-filter:blur(14px);box-shadow:0 24px 60px rgba(0,0,0,.45)}
+  .card+.card{margin-top:16px}
+  h2{font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:600;margin-bottom:14px;display:flex;gap:10px;align-items:center}
+  .num{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;background:rgba(195,123,229,.16);color:var(--accent);font-size:11px}
+  .btn{width:100%;border:0;border-radius:12px;padding:14px;font-size:14px;font-weight:700;letter-spacing:.04em;cursor:pointer;transition:.15s;font-family:inherit}
+  .btn.primary{background:linear-gradient(135deg,var(--accent),#8f4bd6);color:#150a1e}
+  .btn.primary:hover{filter:brightness(1.1)}
+  .btn.ghost{background:rgba(255,255,255,.05);color:var(--text);border:1px solid var(--line)}
+  .btn.ghost:hover{background:rgba(255,255,255,.09)}
+  .btn:disabled{opacity:.45;cursor:not-allowed;filter:none}
+  .keybox{margin-top:12px;display:flex;gap:8px}
+  .keybox input{flex:1;min-width:0;background:rgba(0,0,0,.4);border:1px solid var(--line);border-radius:12px;padding:13px 14px;color:var(--accent);font-family:ui-monospace,monospace;font-size:14px;letter-spacing:.08em;outline:none}
+  .keybox input:focus{border-color:var(--accent)}
+  .icon{width:48px;flex:0 0 48px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.05);color:var(--text);cursor:pointer;font-size:15px}
+  .icon:hover{background:rgba(255,255,255,.1)}
+  .hint{font-size:12px;color:var(--muted);margin-top:10px;line-height:1.6}
+  .script{display:none;margin-top:14px}
+  .script.show{display:block}
+  .tabs{display:flex;gap:8px;margin-bottom:10px}
+  .tab{flex:1;padding:9px;border-radius:9px;font-size:12px;font-weight:600;cursor:pointer;border:1px solid var(--line);background:transparent;color:var(--muted);font-family:inherit}
+  .tab.on{background:rgba(195,123,229,.16);color:var(--accent);border-color:rgba(195,123,229,.4)}
+  pre{background:rgba(0,0,0,.5);border:1px solid var(--line);border-radius:12px;padding:14px;max-height:230px;overflow:auto;font-size:11.5px;line-height:1.6;font-family:ui-monospace,monospace;color:#cbbfe0;white-space:pre-wrap;word-break:break-word}
+  .meta{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);margin-top:12px}
+  #toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,80px);opacity:0;background:#1b1226;border:1px solid var(--line);border-radius:12px;padding:12px 18px;font-size:13px;transition:.25s;pointer-events:none;max-width:90vw}
+  #toast.show{transform:translate(-50%,0);opacity:1}
+  footer{text-align:center;font-size:11.5px;color:var(--muted);margin-top:22px;line-height:1.7}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="brand"><span class="dot"></span><h1>Player ESP</h1></div>
+    <span class="pill" id="status">Belum terverifikasi</span>
+  </div>
+
+  <div class="card" id="card1">
+    <h2><span class="num">1</span> Ambil key</h2>
+    <button class="btn primary" id="getKey">Generate Key</button>
+    <div class="keybox">
+      <input id="keyField" placeholder="ESP-XXXX-XXXX-XXXX" spellcheck="false" />
+      <button class="icon" id="copyKey">&#128203;</button>
+    </div>
+    <p class="hint">Key berlaku 24 jam, maksimal 5 kali verifikasi, terikat ke perangkat pertama.</p>
+  </div>
+
+  <div class="card">
+    <h2><span class="num">2</span> Ambil script</h2>
+    <button class="btn ghost" id="verify">Verifikasi Key</button>
+    <div class="script" id="scriptWrap">
+      <div class="tabs">
+        <button class="tab on" data-mode="loader">Loadstring</button>
+        <button class="tab" data-mode="full">Script Penuh</button>
+      </div>
+      <pre id="code"></pre>
+      <button class="btn primary" id="copyCode" style="margin-top:10px">Copy</button>
+      <div class="meta"><span id="usage"></span><span id="expiry"></span></div>
+    </div>
+  </div>
+
+  <footer>Butuh executor dengan loadstring &amp; Drawing.<br />Tempel satu baris loadstring di atas.</footer>
+</div>
+<div id="toast"></div>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var keyField = $("keyField"), codeEl = $("code"), scriptWrap = $("scriptWrap");
+  var data = null, mode = "loader";
+
+  var hwid = localStorage.getItem("esp_hwid");
+  if (!hwid) {
+    hwid = Array.from(crypto.getRandomValues(new Uint8Array(8)))
+      .map(function (b) { return b.toString(16).padStart(2, "0"); }).join("");
+    localStorage.setItem("esp_hwid", hwid);
+  }
+
+  function toast(msg) {
+    var t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(t._id);
+    t._id = setTimeout(function () { t.classList.remove("show"); }, 2600);
+  }
+
+  function copy(text, label) {
+    var done = function () { toast(label + " disalin"); };
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(done, function () { fallback(text, done); });
+    } else fallback(text, done);
+  }
+
+  function fallback(text, done) {
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); done(); } catch (e) { toast("Gagal menyalin"); }
+    document.body.removeChild(ta);
+  }
+
+  function render() { codeEl.textContent = mode === "loader" ? data.loader : data.script; }
+
+  async function verifyKey() {
+    var key = keyField.value.trim().toUpperCase();
+    var btn = $("verify");
+    btn.disabled = true;
+    btn.textContent = "Memeriksa...";
+    try {
+      var res = await fetch("/api/verify", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ key: key, hwid: hwid }),
+      });
+      var out = await res.json();
+      if (!out.ok) throw new Error(out.error || "Key tidak valid");
+      data = out;
+      render();
+      scriptWrap.classList.add("show");
+      $("status").textContent = out.keyless ? "Keyless" : "Terverifikasi";
+      $("usage").textContent = out.keyless ? "" : "Pemakaian " + out.uses + "/" + out.maxUses;
+      $("expiry").textContent = out.keyless ? "" : "Sisa " + Math.floor(out.remaining / 3600) + " jam";
+      toast("Script terbuka");
+    } catch (e) {
+      scriptWrap.classList.remove("show");
+      $("status").textContent = "Belum terverifikasi";
+      toast(e.message);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Verifikasi Key";
+    }
+  }
+
+  $("getKey").addEventListener("click", async function () {
+    var btn = this;
+    btn.disabled = true;
+    btn.textContent = "Membuat...";
+    try {
+      var res = await fetch("/api/generate", { method: "POST" });
+      var out = await res.json();
+      if (!out.ok) throw new Error(out.error || "Gagal membuat key");
+      keyField.value = out.key;
+      localStorage.setItem("esp_key", out.key);
+      toast("Key dibuat");
+    } catch (e) {
+      toast(e.message);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Generate Key";
+    }
+  });
+
+  $("copyKey").addEventListener("click", function () {
+    if (!keyField.value.trim()) return toast("Belum ada key");
+    copy(keyField.value.trim(), "Key");
+  });
+
+  $("verify").addEventListener("click", verifyKey);
+
+  document.querySelectorAll(".tab").forEach(function (tab) {
+    tab.addEventListener("click", function () {
+      document.querySelectorAll(".tab").forEach(function (t) { t.classList.remove("on"); });
+      tab.classList.add("on");
+      mode = tab.dataset.mode;
+      if (data) render();
+    });
+  });
+
+  $("copyCode").addEventListener("click", function () {
+    if (!data) return;
+    copy(mode === "loader" ? data.loader : data.script, "Script");
+  });
+
+  keyField.value = localStorage.getItem("esp_key") || "";
+  keyField.addEventListener("keydown", function (e) { if (e.key === "Enter") verifyKey(); });
+
+  fetch("/api/config")
+    .then(function (r) { return r.json(); })
+    .then(function (c) {
+      if (c.keyless) {
+        $("card1").style.display = "none";
+        verifyKey();
+      }
+    })
+    .catch(function () {});
+})();
+</script>
+</body>
+</html>
