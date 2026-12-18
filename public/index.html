@@ -3,49 +3,72 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Player ESP</title>
+<title>SanHub · Akses</title>
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
-  :root{--bg:#0a0710;--card:rgba(24,16,32,.72);--line:rgba(196,120,255,.18);--accent:#c37be5;--text:#ece7f5;--muted:#9a8fae}
-  body{min-height:100vh;background:radial-gradient(900px 500px at 15% -10%,rgba(195,123,229,.22),transparent 60%),radial-gradient(700px 400px at 90% 10%,rgba(255,92,92,.16),transparent 60%),var(--bg);color:var(--text);font-family:ui-sans-serif,system-ui,"Segoe UI",Roboto,sans-serif;display:flex;justify-content:center;padding:48px 20px 80px}
-  .wrap{width:100%;max-width:640px}
-  .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px}
-  .brand{display:flex;align-items:center;gap:12px}
-  .dot{width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 14px var(--accent)}
-  .brand h1{font-size:17px;letter-spacing:.14em;text-transform:uppercase;font-weight:700}
-  .pill{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:6px 12px}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:26px;backdrop-filter:blur(14px);box-shadow:0 24px 60px rgba(0,0,0,.45)}
-  .card+.card{margin-top:16px}
-  h2{font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:600;margin-bottom:14px;display:flex;gap:10px;align-items:center}
-  .num{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;background:rgba(195,123,229,.16);color:var(--accent);font-size:11px}
-  .btn{width:100%;border:0;border-radius:12px;padding:14px;font-size:14px;font-weight:700;letter-spacing:.04em;cursor:pointer;transition:.15s;font-family:inherit}
-  .btn.primary{background:linear-gradient(135deg,var(--accent),#8f4bd6);color:#150a1e}
-  .btn.primary:hover{filter:brightness(1.1)}
-  .btn.ghost{background:rgba(255,255,255,.05);color:var(--text);border:1px solid var(--line)}
-  .btn.ghost:hover{background:rgba(255,255,255,.09)}
+  :root{--bg:#08060d;--card:#120d1a;--line:#2b2038;--accent:#c37be5;--text:#eee9f7;--muted:#8f84a3;--ok:#4ade80;--bad:#f87171}
+  body{min-height:100vh;background:
+    radial-gradient(760px 420px at 12% -8%,rgba(195,123,229,.20),transparent 62%),
+    radial-gradient(620px 380px at 92% 4%,rgba(255,92,92,.12),transparent 60%),var(--bg);
+    color:var(--text);font-family:ui-sans-serif,system-ui,"Segoe UI",Roboto,sans-serif;
+    display:flex;justify-content:center;padding:40px 18px 72px}
+  .wrap{width:100%;max-width:560px}
+  .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:26px}
+  .brand{display:flex;align-items:center;gap:11px}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 16px var(--accent)}
+  h1{font-size:15px;letter-spacing:.16em;text-transform:uppercase;font-weight:800}
+  .pill{font-size:10.5px;letter-spacing:.11em;text-transform:uppercase;color:var(--muted);
+    border:1px solid var(--line);border-radius:999px;padding:6px 11px;white-space:nowrap}
+  .pill.ok{color:var(--ok);border-color:rgba(74,222,128,.35)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;position:relative}
+  .card+.card{margin-top:14px}
+  .card.lock{opacity:.5;pointer-events:none}
+  h2{font-size:11.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--muted);
+    font-weight:700;margin-bottom:14px;display:flex;gap:9px;align-items:center}
+  .num{width:20px;height:20px;border-radius:6px;display:grid;place-items:center;
+    background:rgba(195,123,229,.15);color:var(--accent);font-size:10.5px;font-weight:800}
+  .btn{width:100%;border:0;border-radius:11px;padding:13px;font-size:13.5px;font-weight:700;
+    letter-spacing:.03em;cursor:pointer;transition:.14s;font-family:inherit}
+  .btn.primary{background:linear-gradient(135deg,var(--accent),#8a45d0);color:#160a20}
+  .btn.primary:hover{filter:brightness(1.12)}
+  .btn.ghost{background:rgba(255,255,255,.045);color:var(--text);border:1px solid var(--line)}
+  .btn.ghost:hover{background:rgba(255,255,255,.085)}
   .btn:disabled{opacity:.45;cursor:not-allowed;filter:none}
-  .keybox{margin-top:12px;display:flex;gap:8px}
-  .keybox input{flex:1;min-width:0;background:rgba(0,0,0,.4);border:1px solid var(--line);border-radius:12px;padding:13px 14px;color:var(--accent);font-family:ui-monospace,monospace;font-size:14px;letter-spacing:.08em;outline:none}
+  .keybox{margin-top:11px;display:flex;gap:7px}
+  .keybox input{flex:1;min-width:0;background:#07050b;border:1px solid var(--line);border-radius:11px;
+    padding:13px;color:var(--accent);font-family:ui-monospace,monospace;font-size:13px;
+    letter-spacing:.07em;outline:none}
   .keybox input:focus{border-color:var(--accent)}
-  .icon{width:48px;flex:0 0 48px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.05);color:var(--text);cursor:pointer;font-size:15px}
-  .icon:hover{background:rgba(255,255,255,.1)}
-  .hint{font-size:12px;color:var(--muted);margin-top:10px;line-height:1.6}
+  .icon{width:46px;flex:0 0 46px;border:1px solid var(--line);border-radius:11px;
+    background:rgba(255,255,255,.045);color:var(--text);cursor:pointer;font-size:14px}
+  .icon:hover{background:rgba(255,255,255,.09)}
+  .hint{font-size:11.5px;color:var(--muted);margin-top:10px;line-height:1.65}
+  .hint b{color:var(--text);font-weight:600}
   .script{display:none;margin-top:14px}
   .script.show{display:block}
-  .tabs{display:flex;gap:8px;margin-bottom:10px}
-  .tab{flex:1;padding:9px;border-radius:9px;font-size:12px;font-weight:600;cursor:pointer;border:1px solid var(--line);background:transparent;color:var(--muted);font-family:inherit}
-  .tab.on{background:rgba(195,123,229,.16);color:var(--accent);border-color:rgba(195,123,229,.4)}
-  pre{background:rgba(0,0,0,.5);border:1px solid var(--line);border-radius:12px;padding:14px;max-height:230px;overflow:auto;font-size:11.5px;line-height:1.6;font-family:ui-monospace,monospace;color:#cbbfe0;white-space:pre-wrap;word-break:break-word}
-  .meta{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);margin-top:12px}
-  #toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,80px);opacity:0;background:#1b1226;border:1px solid var(--line);border-radius:12px;padding:12px 18px;font-size:13px;transition:.25s;pointer-events:none;max-width:90vw}
+  .tabs{display:flex;gap:7px;margin-bottom:10px;background:#07050b;padding:4px;border-radius:10px;border:1px solid var(--line)}
+  .tab{flex:1;padding:8px;border-radius:7px;font-size:11.5px;font-weight:700;cursor:pointer;
+    border:0;background:transparent;color:var(--muted);font-family:inherit;transition:.14s}
+  .tab.on{background:rgba(195,123,229,.17);color:var(--accent)}
+  pre{background:#07050b;border:1px solid var(--line);border-radius:11px;padding:13px;
+    max-height:220px;overflow:auto;font-size:11px;line-height:1.6;font-family:ui-monospace,monospace;
+    color:#c9bce0;white-space:pre-wrap;word-break:break-word}
+  .meta{display:flex;justify-content:space-between;align-items:center;font-size:11px;
+    color:var(--muted);margin-top:11px;gap:10px;flex-wrap:wrap}
+  .link{background:none;border:0;color:var(--accent);font-size:11px;cursor:pointer;
+    font-family:inherit;text-decoration:underline;text-underline-offset:2px;padding:0}
+  #toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,80px);opacity:0;
+    background:#150e1f;border:1px solid var(--line);border-radius:11px;padding:11px 16px;
+    font-size:12.5px;transition:.24s;pointer-events:none;max-width:88vw;text-align:center}
   #toast.show{transform:translate(-50%,0);opacity:1}
-  footer{text-align:center;font-size:11.5px;color:var(--muted);margin-top:22px;line-height:1.7}
+  footer{text-align:center;font-size:11px;color:var(--muted);margin-top:20px;line-height:1.75}
+  footer b{color:var(--text)}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="top">
-    <div class="brand"><span class="dot"></span><h1>Player ESP</h1></div>
+    <div class="brand"><span class="dot"></span><h1>SanHub</h1></div>
     <span class="pill" id="status">Belum terverifikasi</span>
   </div>
 
@@ -53,13 +76,13 @@
     <h2><span class="num">1</span> Ambil key</h2>
     <button class="btn primary" id="getKey">Generate Key</button>
     <div class="keybox">
-      <input id="keyField" placeholder="ESP-XXXX-XXXX-XXXX" spellcheck="false" />
-      <button class="icon" id="copyKey">&#128203;</button>
+      <input id="keyField" placeholder="ESP-XXXX-XXXX-XXXX" spellcheck="false" autocomplete="off" />
+      <button class="icon" id="copyKey" title="Copy">&#128203;</button>
     </div>
-    <p class="hint">Key berlaku 24 jam, maksimal 5 kali verifikasi, terikat ke perangkat pertama.</p>
+    <p class="hint">Berlaku <b>24 jam</b>, maksimal <b>5 eksekusi</b>, terikat ke perangkat pertama. Salah perangkat? Pakai reset di bawah.</p>
   </div>
 
-  <div class="card">
+  <div class="card" id="card2">
     <h2><span class="num">2</span> Ambil script</h2>
     <button class="btn ghost" id="verify">Verifikasi Key</button>
     <div class="script" id="scriptWrap">
@@ -69,33 +92,30 @@
       </div>
       <pre id="code"></pre>
       <button class="btn primary" id="copyCode" style="margin-top:10px">Copy</button>
-      <div class="meta"><span id="usage"></span><span id="expiry"></span></div>
+      <div class="meta">
+        <span id="usage"></span>
+        <span id="expiry"></span>
+      </div>
+      <div class="meta"><button class="link" id="resetHwid">Reset HWID key ini</button></div>
     </div>
   </div>
 
-  <footer>Butuh executor dengan loadstring &amp; Drawing.<br />Tempel satu baris loadstring di atas.</footer>
+  <footer>Butuh executor dengan <b>loadstring</b> dan <b>Drawing</b>.<br />Tempel satu baris loadstring di atas, jangan Script Penuh kecuali buat debug.</footer>
 </div>
 <div id="toast"></div>
 
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
-  var keyField = $("keyField"), codeEl = $("code"), scriptWrap = $("scriptWrap");
-  var data = null, mode = "loader";
-
-  var res = await fetch("/api/verify", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ key: key }),
-      });
-  }
+  var keyField = $("keyField"), codeEl = $("code"), scriptWrap = $("scriptWrap"), statusEl = $("status");
+  var data = null, mode = "loader", tick = null;
 
   function toast(msg) {
     var t = $("toast");
     t.textContent = msg;
     t.classList.add("show");
     clearTimeout(t._id);
-    t._id = setTimeout(function () { t.classList.remove("show"); }, 2600);
+    t._id = setTimeout(function () { t.classList.remove("show"); }, 2800);
   }
 
   function copy(text, label) {
@@ -118,8 +138,30 @@
 
   function render() { codeEl.textContent = mode === "loader" ? data.loader : data.script; }
 
-  async function verifyKey() {
+  function setLock(v) {
+    $("card2").classList.toggle("lock", v);
+    $("verify").disabled = v;
+  }
+
+  function countdown(sec) {
+    var btn = $("getKey");
+    clearInterval(tick);
+    var left = sec;
+    btn.disabled = true;
+    btn.textContent = "Tunggu " + left + "s";
+    tick = setInterval(function () {
+      left--;
+      if (left <= 0) {
+        clearInterval(tick);
+        btn.disabled = false;
+        btn.textContent = "Generate Key";
+      } else btn.textContent = "Tunggu " + left + "s";
+    }, 1000);
+  }
+
+  async function verifyKey(silent) {
     var key = keyField.value.trim().toUpperCase();
+    if (!key) return toast("Isi key dulu");
     var btn = $("verify");
     btn.disabled = true;
     btn.textContent = "Memeriksa...";
@@ -127,20 +169,22 @@
       var res = await fetch("/api/verify", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ key: key, hwid: hwid }),
+        body: JSON.stringify({ key: key }),
       });
       var out = await res.json();
       if (!out.ok) throw new Error(out.error || "Key tidak valid");
       data = out;
       render();
       scriptWrap.classList.add("show");
-      $("status").textContent = out.keyless ? "Keyless" : "Terverifikasi";
-      $("usage").textContent = out.keyless ? "" : "Pemakaian " + out.uses + "/" + out.maxUses;
+      statusEl.textContent = out.keyless ? "Keyless" : "Terverifikasi";
+      statusEl.classList.add("ok");
+      $("usage").textContent = out.keyless ? "" : "Eksekusi " + out.uses + "/" + out.maxUses;
       $("expiry").textContent = out.keyless ? "" : "Sisa " + Math.floor(out.remaining / 3600) + " jam";
-      toast("Script terbuka");
+      if (!silent) toast("Script terbuka");
     } catch (e) {
       scriptWrap.classList.remove("show");
-      $("status").textContent = "Belum terverifikasi";
+      statusEl.textContent = "Belum terverifikasi";
+      statusEl.classList.remove("ok");
       toast(e.message);
     } finally {
       btn.disabled = false;
@@ -155,15 +199,21 @@
     try {
       var res = await fetch("/api/generate", { method: "POST" });
       var out = await res.json();
-      if (!out.ok) throw new Error(out.error || "Gagal membuat key");
+      if (!out.ok) {
+        if (res.status === 429) return countdown(out.retryAfter || 60);
+        throw new Error(out.error || "Gagal membuat key");
+      }
       keyField.value = out.key;
-      localStorage.setItem("esp_key", out.key);
+      localStorage.setItem("sanhub_key", out.key);
       toast("Key dibuat");
+      await verifyKey(true);
     } catch (e) {
       toast(e.message);
     } finally {
-      btn.disabled = false;
-      btn.textContent = "Generate Key";
+      if (!$("getKey").disabled) {
+        btn.disabled = false;
+        btn.textContent = "Generate Key";
+      }
     }
   });
 
@@ -172,7 +222,22 @@
     copy(keyField.value.trim(), "Key");
   });
 
-  $("verify").addEventListener("click", verifyKey);
+  $("resetHwid").addEventListener("click", async function () {
+    var key = keyField.value.trim().toUpperCase();
+    if (!key) return toast("Belum ada key");
+    try {
+      var res = await fetch("/api/reset", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ key: key }),
+      });
+      var out = await res.json();
+      if (!out.ok) throw new Error(out.error || "Gagal reset");
+      toast(out.message);
+    } catch (e) { toast(e.message); }
+  });
+
+  $("verify").addEventListener("click", function () { verifyKey(false); });
 
   document.querySelectorAll(".tab").forEach(function (tab) {
     tab.addEventListener("click", function () {
@@ -188,15 +253,15 @@
     copy(mode === "loader" ? data.loader : data.script, "Script");
   });
 
-  keyField.value = localStorage.getItem("esp_key") || "";
-  keyField.addEventListener("keydown", function (e) { if (e.key === "Enter") verifyKey(); });
+  keyField.value = localStorage.getItem("sanhub_key") || "";
+  keyField.addEventListener("keydown", function (e) { if (e.key === "Enter") verifyKey(false); });
 
   fetch("/api/config")
     .then(function (r) { return r.json(); })
     .then(function (c) {
       if (c.keyless) {
         $("card1").style.display = "none";
-        verifyKey();
+        verifyKey(true);
       }
     })
     .catch(function () {});
