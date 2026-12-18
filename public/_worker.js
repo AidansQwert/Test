@@ -3,8 +3,8 @@ const KEY_TTL = 60 * 60 * 24;
 const MAX_USES = 5;
 const RL_WINDOW = 60;
 const RL_MAX = 8;
-const AI_LIMIT = 20;
-const GEMINI_MODEL = "gemini-2.5-flash";
+const AI_LIMIT = 60;
+const GEMINI_MODEL = "gemini-4-hydrogen";
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const SCRIPT_PATH = "/script.lua";
 
@@ -161,7 +161,7 @@ async function ai(request, env, cors) {
     contents: [{ role: "user", parts: [{ text: "Tujuan: " + goal + "\n\nKonteks game:\n" + context }] }],
     generationConfig: {
       temperature: 0.2,
-      maxOutputTokens: 4096,
+      maxOutputTokens: 8192,
       responseMimeType: "application/json",
       responseSchema: { type: "OBJECT", properties: { code: { type: "STRING" } }, required: ["code"] },
     },
