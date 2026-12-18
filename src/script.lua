@@ -1,6 +1,6 @@
---[[ SanHub v3.4.1 | single file | Delta ]]
+--[[ SanHub v3.5.0 | single file | Delta ]]
 -- UI hybrid: WindUI -> Luna -> fallback internal.
--- Tab AI: scan remote -> Gemini nulis fitur -> Run.
+-- Tab AI: pilih persona -> scan remote -> Gemini nulis fitur -> Run.
 
 local loadstring = loadstring or load
 
@@ -9,7 +9,7 @@ if getgenv().__SANHUB_RUNNING and getgenv().__SANHUB and getgenv().__SANHUB.unlo
 end
 getgenv().__SANHUB_RUNNING = true
 
-local VERSION = "3.4.1"
+local VERSION = "3.5.0"
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UIS = game:GetService("UserInputService")
@@ -164,10 +164,11 @@ function util.dump()
 end
 
 local gg = (getgenv and getgenv()) or {}
-local AI = { goal = "", out = "", samples = {}, rec = {}, recording = false, hooked = false, maxLines = 180, maxLine = 140 }
+local AI = { goal = "", out = "", notes = "", samples = {}, rec = {}, recording = false, hooked = false, maxLines = 180, maxLine = 140 }
 AI.key = gg.__SANHUB_KEY or ""
 AI.origin = gg.__SANHUB_ORIGIN or ""
 AI.keyless = gg.__SANHUB_KEYLESS == true
+AI.agent = gg.__SANHUB_AGENT or "luau-scripter"
 
 local function ser(v, d)
     d = d or 0
@@ -277,18 +278,21 @@ function AI.generate(setOut, setStatus)
     if AI.goal == "" then return setStatus("Tulis dulu mau bikin apa") end
     AI.recording = false
     AI.out = ""
+    AI.notes = ""
     setOut("")
     setStatus("Minta ke Gemini...")
-    local body = Http:JSONEncode({ key = AI.key, goal = AI.goal, context = AI.build() })
+    local body = Http:JSONEncode({ key = AI.key, goal = AI.goal, agent = AI.agent, context = AI.build() })
     local res, err = httpPost(AI.origin .. "/api/ai", body)
     if not res then return setStatus(err or "gagal") end
     local ok, data = pcall(function() return Http:JSONDecode(res) end)
     if not ok or type(data) ~= "table" then return setStatus("balasan bukan JSON") end
     if not data.ok then return setStatus(tostring(data.error or "gagal")) end
+    AI.notes = tostring(data.notes or "")
+    if AI.notes ~= "" then util.notify("Catatan AI", AI.notes:sub(1, 180)) end
     AI.out = tostring(data.code or "")
     if AI.out == "" then return setStatus("Kode kosong") end
     setOut(AI.out)
-    setStatus("Kode siap. Baca dulu, baru Run.")
+    setStatus("Kode siap (" .. tostring(data.agent or AI.agent) .. "). Baca dulu, baru Run.")
 end
 
 function AI.run(code)
@@ -1016,7 +1020,18 @@ local function build(ad, backend, entry)
 
     local AIT = win:tab({ title = "AI", icon = "solar:magic-stick-3-bold-duotone" })
     local sGen = AIT:section("Generator")
-    sGen:paragraph("Cara pakai", "Scan -> main manual 10-20 detik -> Generate -> baca kode -> Run.")
+    sGen:paragraph("Cara pakai", "Pilih persona -> Scan -> main manual 10-20 detik -> Generate -> baca kode -> Run.")
+
+    local AgentList = { "luau-scripter", "remote-cartographer", "prompt-engineer", "ui-builder", "perf-guard", "reality-checker" }
+    pcall(function()
+        if AI.origin == "" then return end
+        local d = Http:JSONDecode(game:HttpGet(AI.origin .. "/api/agents"))
+        local o = {}
+        for _, a in ipairs(d.agents or {}) do o[#o + 1] = a.slug end
+        if #o > 0 then AgentList = o end
+    end)
+    sGen:dropdown({ title = "Persona", values = AgentList, value = AI.agent, cb = function(v) AI.agent = v end })
+
     sGen:input({ title = "Key ESP", value = AI.key, placeholder = "ESP-XXXX-XXXX-XXXX", cb = function(v)
         AI.key = (v:gsub("%s", "")):upper()
     end })
