@@ -1,4 +1,21 @@
-# Player ESP
+/# Player ESP
+
+Halaman key + API di Cloudflare Workers (`src/worker.js`), script di `src/script.lua`.
+
+## Deploy
+
+1. `npm i -D wrangler`
+2. `npx wrangler login`
+3. `npx wrangler kv namespace create KEYS` lalu tempel `id` hasilnya ke `wrangler.jsonc`
+4. `npx wrangler deploy`
+
+## Keyless
+
+Set `const KEYLESS = true;` di `src/worker.js`.
+
+## Setting
+
+`KEY_TTL`, `MAX_USES`, `RL_MAX` di `src/worker.js`.# Player ESP
 
 Halaman key + API di Cloudflare Pages (`_worker.js`).
 
