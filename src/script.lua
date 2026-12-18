@@ -1,5 +1,5 @@
---[[ SanHub v3.6.0 | single file | Delta ]]
--- UI hybrid: Starlight -> WindUI -> Luna -> fallback internal.
+--[[ SanHub v3.7.0 | single file | Delta ]]
+-- UI: Starlight (satu-satunya backend). WindUI/Luna dibuang karena kena deteksi memori.
 -- Tab AI: pilih persona -> scan remote -> Gemini nulis fitur -> Run.
 
 local loadstring = loadstring or load
@@ -9,7 +9,7 @@ if getgenv().__SANHUB_RUNNING and getgenv().__SANHUB and getgenv().__SANHUB.unlo
 end
 getgenv().__SANHUB_RUNNING = true
 
-local VERSION = "3.6.0"
+local VERSION = "3.7.0"
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UIS = game:GetService("UserInputService")
@@ -587,54 +587,68 @@ local function startF(f)
 end
 local function stopF(f) running[f.name] = false end
 
--- ===== adapter layer =====
+-- ===== adapter Starlight =====
 
-local function uniq()
-    return tostring(math.random(100000, 999999))
+local function uniq() return tostring(math.random(100000, 999999)) end
+
+-- Panggil method dengan nama alternatif; log kalau semuanya gagal.
+local function attempt(target, names, label, buildArgs)
+    for _, name in ipairs(names) do
+        local fn = target and target[name]
+        if type(fn) == "function" then
+            local ok, res = pcall(fn, target, buildArgs(name))
+            if ok and res ~= nil then return res end
+            if not ok then warn("[SanHub] " .. label .. " (" .. name .. "): " .. tostring(res)) end
+        end
+    end
+    return nil
 end
 
 local function starSection(s)
     local S = {}
+    local function el(label, names, argFn)
+        return attempt(s, names, label, argFn)
+    end
     function S.toggle(_, o)
-        pcall(function()
-            s:CreateToggle({ Name = o.title, Tooltip = o.desc, CurrentValue = o.value, Callback = o.cb }, "tg" .. uniq())
+        el("toggle:" .. o.title, { "CreateToggle" }, function()
+            return { Name = o.title, Tooltip = o.desc, CurrentValue = o.value, Callback = o.cb }, "tg" .. uniq()
         end)
     end
     function S.slider(_, o)
-        pcall(function()
-            s:CreateSlider({
-                Name = o.title, Min = o.min, Max = o.max, CurrentValue = o.value,
-                Rounding = o.step, Step = o.step, Callback = o.cb,
-            }, "sl" .. uniq())
+        el("slider:" .. o.title, { "CreateSlider" }, function()
+            return {
+                Name = o.title, Min = o.min, Max = o.max, MinValue = o.min, MaxValue = o.max,
+                CurrentValue = o.value, Rounding = o.step, Step = o.step, Callback = o.cb,
+            }, "sl" .. uniq()
         end)
     end
     function S.button(_, o)
-        pcall(function()
-            s:CreateButton({ Name = o.title, Tooltip = o.desc, Callback = o.cb }, "bt" .. uniq())
+        el("button:" .. o.title, { "CreateButton" }, function()
+            return { Name = o.title, Tooltip = o.desc, Callback = o.cb }, "bt" .. uniq()
         end)
     end
     function S.dropdown(_, o)
-        pcall(function()
-            s:CreateDropdown({ Name = o.title, Options = o.values, CurrentOption = o.value, Callback = o.cb }, "dd" .. uniq())
+        el("dropdown:" .. o.title, { "CreateDropdown" }, function()
+            return { Name = o.title, Options = o.values, CurrentOption = o.value, Callback = o.cb }, "dd" .. uniq()
         end)
     end
     function S.input(_, o)
-        local el
-        pcall(function()
-            el = s:CreateInput({
-                Name = o.title, Placeholder = o.placeholder,
+        return el("input:" .. o.title, { "CreateInput", "CreateTextBox" }, function()
+            return {
+                Name = o.title, Placeholder = o.placeholder, PlaceholderText = o.placeholder,
                 CurrentValue = o.value, Callback = o.cb,
             }, "in" .. uniq())
         end)
-        return el
     end
     function S.paragraph(_, a, b)
-        pcall(function() s:CreateParagraph({ Name = tostring(a), Content = tostring(b) }, "pg" .. uniq()) end)
+        el("paragraph", { "CreateParagraph" }, function()
+            return { Name = tostring(a), Content = tostring(b) }, "pg" .. uniq()
+        end)
     end
-    function S.setInput(_, el, txt)
-        if el then
-            pcall(function() el:Set(txt) end)
-        end
+    function S.setInput(_, obj, txt)
+        if not obj then return end
+        local ok = pcall(function() obj:Set(txt) end)
+        if not ok then pcall(function() obj:Set({ CurrentValue = txt }) end) end
     end
     return S
 end
@@ -653,19 +667,32 @@ local function starAdapter(lib)
             FileSettings = { ConfigFolder = "SanHub" },
         })
         pcall(function() w:CreateTabSection("Home", false) end)
+
+        -- Watchdog: window kadang ke-minimize sendiri setelah build.
         task.delay(4, function()
             pcall(function()
                 w.Minimized = false
                 if w.Instance then w.Instance.Visible = true end
             end)
         end)
+
         local W = {}
         function W.tab(_, t)
-            local tb = w:CreateTab({ Name = t.title })
+            local tb = attempt(w, { "CreateTab", "CreateCategory", "CreatePage" }, "tab:" .. t.title, function()
+                return { Name = t.title, Icon = t.icon }
+            end)
+            if not tb then tb = w end
             local T = {}
-            function T.section(_, title) return starSection(tb:CreateTabSection(title)) end
+            function T.section(_, title)
+                local sec = attempt(tb, { "CreateTabSection", "CreateGroupbox", "CreateSection" }, "section:" .. title, function()
+                    return title
+                end)
+                return starSection(sec or tb)
+            end
             function T.paragraph(_, a, b)
-                pcall(function() tb:CreateParagraph({ Name = tostring(a), Content = tostring(b) }, "tp" .. uniq()) end)
+                attempt(tb, { "CreateParagraph" }, "tabparagraph", function()
+                    return { Name = tostring(a), Content = tostring(b) }, "tp" .. uniq()
+                end)
             end
             return T
         end
@@ -678,88 +705,14 @@ local function starAdapter(lib)
     function A.notify(t, m)
         local ok = pcall(function() lib:Notify({ Title = tostring(t), Content = tostring(m), Duration = 4 }) end)
         if not ok then
-            local ok2 = pcall(function() lib:Notification({ Title = tostring(t), Content = tostring(m) }) end)
-            if not ok2 then print("[SanHub] " .. tostring(t) .. ": " .. tostring(m)) end
+            ok = pcall(function() lib:Notification({ Title = tostring(t), Content = tostring(m) }) end)
         end
+        if not ok then print("[SanHub] " .. tostring(t) .. ": " .. tostring(m)) end
     end
     return A
 end
 
-local function windSection(s)
-    local S = {}
-    function S.toggle(_, o) s:Toggle({ Title = o.title, Desc = o.desc, Value = o.value, Callback = o.cb }) end
-    function S.slider(_, o) s:Slider({ Title = o.title, Step = o.step, Value = { Min = o.min, Max = o.max, Default = o.value }, Callback = o.cb }) end
-    function S.button(_, o) s:Button({ Title = o.title, Icon = o.icon, Color = o.color, Callback = o.cb }) end
-    function S.dropdown(_, o) s:Dropdown({ Title = o.title, Values = o.values, Value = o.value, Callback = o.cb }) end
-    function S.input(_, o) return s:Input({ Title = o.title, Value = o.value, Placeholder = o.placeholder, Type = o.type, Callback = o.cb }) end
-    function S.paragraph(_, a, b) s:Paragraph({ Title = a, Desc = b }) end
-    function S.setInput(_, el, txt) pcall(function() el:Set(txt) end) end
-    return S
-end
-
-local function windAdapter(lib)
-    local A = {}
-    function A.newWindow(o)
-        local w = lib:CreateWindow({
-            Title = o.title, Folder = "SanHub", Icon = "solar:bolt-bold-duotone",
-            NewElements = true, Topbar = { ButtonsType = "Mac" },
-            OpenButton = {
-                Title = "Buka SanHub", CornerRadius = UDim.new(1, 0), Enabled = true,
-                Draggable = true, Scale = 0.5,
-                Color = ColorSequence.new(Color3.fromHex("#c37be5"), Color3.fromRGB(120, 70, 200)),
-            },
-        })
-        pcall(function() w:SetToggleKey(Enum.KeyCode.RightShift) end)
-        if UIS.TouchEnabled then pcall(function() w:SetUIScale(0.85) end) end
-        pcall(function() w:Tag({ Title = "v" .. VERSION, Icon = "github", Border = true, Color = Color3.fromHex("#1c1c1c") }) end)
-        local W = {}
-        function W.tab(_, t)
-            local tb = w:Tab({ Title = t.title, Icon = t.icon, Border = true })
-            local T = {}
-            function T.section(_, title) return windSection(tb:Section({ Title = title })) end
-            function T.paragraph(_, a, b) tb:Paragraph({ Title = a, Desc = b }) end
-            return T
-        end
-        function W.destroy() pcall(function() w:Destroy() end) end
-        return W
-    end
-    function A.notify(t, m) pcall(function() lib:Notify({ Title = tostring(t), Content = tostring(m), Duration = 4 }) end) end
-    return A
-end
-
-local function lunaSection(s)
-    local S = {}
-    function S.toggle(_, o) s:CreateToggle({ Name = o.title, Description = o.desc, CurrentValue = o.value, Callback = o.cb }) end
-    function S.slider(_, o) s:CreateSlider({ Name = o.title, Range = { o.min, o.max }, Increment = o.step, CurrentValue = o.value, Callback = o.cb }) end
-    function S.button(_, o) s:CreateButton({ Name = o.title, Description = o.desc, Callback = o.cb }) end
-    function S.dropdown(_, o) s:CreateDropdown({ Name = o.title, Options = o.values, CurrentOption = o.value, Callback = o.cb }) end
-    function S.input(_, o) return s:CreateInput({ Name = o.title, PlaceholderText = o.placeholder, CurrentValue = o.value, Callback = o.cb }) end
-    function S.paragraph(_, a, b) s:CreateParagraph({ Title = a, Text = b }) end
-    function S.setInput(_, el, txt) pcall(function() el:Set({ CurrentValue = txt }) end) end
-    return S
-end
-
-local function lunaAdapter(lib)
-    local A = {}
-    function A.newWindow(o)
-        local w = lib:CreateWindow({
-            Name = o.title, Subtitle = "v" .. VERSION,
-            LoadingEnabled = false, KeySystem = false,
-        })
-        local W = {}
-        function W.tab(_, t)
-            local tb = w:CreateTab({ Name = t.title })
-            local T = {}
-            function T.section(_, title) return lunaSection(tb:CreateSection(title)) end
-            function T.paragraph(_, a, b) tb:CreateParagraph({ Title = a, Text = b }) end
-            return T
-        end
-        function W.destroy() pcall(function() lib:Destroy() end) end
-        return W
-    end
-    function A.notify(t, m) pcall(function() lib:Notification({ Title = tostring(t), Content = tostring(m) }) end) end
-    return A
-end
+-- ===== UI internal (cadangan kalau Starlight gagal load) =====
 
 local function fallbackSection(page)
     local S = {}
@@ -771,13 +724,13 @@ local function fallbackSection(page)
         f.Parent = page
         return f
     end
-    function S.toggle(_, o)
-        local r = row(30)
+    local function base(h, text)
+        local r = row(h)
         local b = Instance.new("TextButton")
         b.Size = UDim2.fromScale(1, 1)
         b.BackgroundColor3 = Color3.fromRGB(30, 23, 40)
-        b.Text = (o.value and "[ON] " or "[OFF] ") .. o.title
-        b.TextSize = 11
+        b.Text = text
+        b.TextSize = 12
         b.TextXAlignment = Enum.TextXAlignment.Left
         b.AutoButtonColor = false
         b.BorderSizePixel = 0
@@ -785,7 +738,11 @@ local function fallbackSection(page)
         b.Parent = r
         local c = Instance.new("UICorner") c.CornerRadius = UDim.new(0, 8) c.Parent = b
         local pd = Instance.new("UIPadding") pd.PaddingLeft = UDim.new(0, 8) pd.Parent = b
+        return b
+    end
+    function S.toggle(_, o)
         local on = o.value and true or false
+        local b = base(30, (on and "[ON] " or "[OFF] ") .. o.title)
         b.MouseButton1Click:Connect(function()
             on = not on
             b.Text = (on and "[ON] " or "[OFF] ") .. o.title
@@ -793,21 +750,9 @@ local function fallbackSection(page)
         end)
     end
     function S.slider(_, o)
-        local r = row(34)
-        local b = Instance.new("TextButton")
-        b.Size = UDim2.fromScale(1, 1)
-        b.BackgroundColor3 = Color3.fromRGB(30, 23, 40)
-        b.Text = o.title .. "  " .. tostring(o.value or o.min)
-        b.TextSize = 11
-        b.TextXAlignment = Enum.TextXAlignment.Left
-        b.AutoButtonColor = false
-        b.BorderSizePixel = 0
-        b.TextColor3 = Color3.fromRGB(236, 231, 245)
-        b.Parent = r
-        local c = Instance.new("UICorner") c.CornerRadius = UDim.new(0, 8) c.Parent = b
-        local pd = Instance.new("UIPadding") pd.PaddingLeft = UDim.new(0, 8) pd.Parent = b
         local steps = 20
         local idx = math.floor(((o.value or o.min) - o.min) / math.max(o.max - o.min, 1e-6) * steps + 0.5)
+        local b = base(34, o.title .. "  " .. tostring(o.value or o.min))
         b.MouseButton1Click:Connect(function()
             idx = (idx + 1) % (steps + 1)
             local v = o.min + (o.max - o.min) * (idx / steps)
@@ -818,36 +763,15 @@ local function fallbackSection(page)
         end)
     end
     function S.button(_, o)
-        local r = row(30)
-        local b = Instance.new("TextButton")
-        b.Size = UDim2.fromScale(1, 1)
-        b.BackgroundColor3 = o.color or Color3.fromRGB(30, 23, 40)
-        b.Text = o.title
-        b.TextSize = 11
-        b.Font = Enum.Font.GothamMedium
-        b.AutoButtonColor = false
-        b.BorderSizePixel = 0
-        b.TextColor3 = Color3.fromRGB(236, 231, 245)
-        b.Parent = r
-        local c = Instance.new("UICorner") c.CornerRadius = UDim.new(0, 8) c.Parent = b
+        local b = base(30, o.title)
+        if o.color then b.BackgroundColor3 = o.color end
         b.MouseButton1Click:Connect(function() if o.cb then pcall(o.cb) end end)
     end
     function S.dropdown(_, o)
-        local r = row(30)
-        local b = Instance.new("TextButton")
-        b.Size = UDim2.fromScale(1, 1)
-        b.BackgroundColor3 = Color3.fromRGB(30, 23, 40)
-        b.Text = o.title .. ": " .. tostring(o.value or o.values[1])
-        b.TextSize = 11
-        b.TextXAlignment = Enum.TextXAlignment.Left
-        b.AutoButtonColor = false
-        b.BorderSizePixel = 0
-        b.TextColor3 = Color3.fromRGB(193, 122, 235)
-        b.Parent = r
-        local c = Instance.new("UICorner") c.CornerRadius = UDim.new(0, 8) c.Parent = b
-        local pd = Instance.new("UIPadding") pd.PaddingLeft = UDim.new(0, 8) pd.Parent = b
         local i = 1
         for k, v in ipairs(o.values) do if v == o.value then i = k end end
+        local b = base(30, o.title .. ": " .. tostring(o.value or o.values[1]))
+        b.TextColor3 = Color3.fromRGB(193, 122, 235)
         b.MouseButton1Click:Connect(function()
             i = i % #o.values + 1
             b.Text = o.title .. ": " .. o.values[i]
@@ -861,7 +785,7 @@ local function fallbackSection(page)
         box.BackgroundColor3 = Color3.fromRGB(11, 8, 16)
         box.Text = o.value or ""
         box.PlaceholderText = o.placeholder or ""
-        box.TextSize = 11
+        box.TextSize = 12
         box.Font = Enum.Font.Code
         box.TextColor3 = Color3.fromRGB(193, 122, 235)
         box.TextXAlignment = Enum.TextXAlignment.Left
@@ -961,7 +885,7 @@ local function fallbackAdapter()
         b.Size = UDim2.fromOffset(84, 34)
         b.BackgroundColor3 = Color3.fromRGB(30, 23, 40)
         b.Text = t.title
-        b.TextSize = 11
+        b.TextSize = 12
         b.Font = Enum.Font.GothamMedium
         b.TextColor3 = Color3.fromRGB(236, 231, 245)
         b.AutoButtonColor = false
@@ -1015,21 +939,15 @@ local function fallbackAdapter()
     return A
 end
 
-local SOURCES = {
-    { name = "Starlight", url = "https://raw.nebulasoftworks.xyz/starlight", adapter = starAdapter },
-    { name = "WindUI", url = "https://raw.githubusercontent.com/Footagesus/WindUI/main/dist/main.lua", adapter = windAdapter },
-    { name = "Luna", url = "https://raw.githubusercontent.com/Nebula-Softworks/Luna-Interface-Suite/master/source.lua", adapter = lunaAdapter },
-}
-
 local function pickBackend()
-    for _, src in ipairs(SOURCES) do
-        local ok, lib = pcall(function()
-            return loadstring(game:HttpGet(src.url))()
-        end)
-        if ok and type(lib) == "table" and lib.CreateWindow then
-            local ok2, ad = pcall(src.adapter, lib)
-            if ok2 and ad then return ad, src.name end
-        end
+    local ok, lib = pcall(function()
+        return loadstring(game:HttpGet("https://raw.nebulasoftworks.xyz/starlight"))()
+    end)
+    if ok and type(lib) == "table" and type(lib.CreateWindow) == "function" then
+        local ok2, ad = pcall(starAdapter, lib)
+        if ok2 and ad then return ad, "Starlight" end
+    elseif not ok then
+        warn("[SanHub] Starlight gagal load: " .. tostring(lib))
     end
     return nil, nil
 end
@@ -1129,7 +1047,7 @@ local function build(ad, backend, entry)
 
     local AIT = win:tab({ title = "AI", icon = "solar:magic-stick-3-bold-duotone" })
     local sGen = AIT:section("Generator")
-    sGen:paragraph("Cara pakai", "Pilih persona -> Scan -> main manual 10-20 detik -> Generate -> baca kode -> Run.")
+    sGen:paragraph("Cara pakai", "Pilih persona, scan, main manual 10-20 detik, generate, baca kode, baru Run.")
 
     local AgentList = { "luau-scripter", "remote-cartographer", "prompt-engineer", "ui-builder", "perf-guard", "reality-checker" }
     pcall(function()
@@ -1186,18 +1104,17 @@ local function main()
     end
 
     local ad, backend = pickBackend()
-    if not ad then ad, backend = fallbackAdapter(), "fallback" end
+    if not ad then ad, backend = fallbackAdapter(), "internal" end
 
     local ok, err = pcall(build, ad, backend, entry)
     if ok then return end
 
-    -- Backend gagal di tengah jalan: bersihkan, ulang pakai UI internal.
     warn("[SanHub] UI gagal: " .. tostring(err))
     pcall(function() if WIN and WIN.destroy then WIN.destroy(WIN) end end)
     WIN = nil
     for k in pairs(running) do running[k] = false end
-    local ok2, err2 = pcall(build, fallbackAdapter(), "fallback", entry)
-    if not ok2 then warn("[SanHub] fallback gagal: " .. tostring(err2)) end
+    local ok2, err2 = pcall(build, fallbackAdapter(), "internal", entry)
+    if not ok2 then warn("[SanHub] internal gagal: " .. tostring(err2)) end
 end
 
 local function unload()
