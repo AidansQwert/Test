@@ -1,5 +1,6 @@
---[[ SanHub v3.7.0 | single file | Delta ]]
+--[[ SanHub v4.0.0 | single file | Delta ]]
 -- UI: Starlight (satu-satunya backend). WindUI/Luna dibuang karena kena deteksi memori.
+-- Tab Aim: modul bidik penuh (Silent/Camera/Mouse, triggerbot, hitbox, circle).
 -- Tab AI: pilih persona -> scan remote -> Gemini nulis fitur -> Run.
 
 local loadstring = loadstring or load
@@ -9,7 +10,7 @@ if getgenv().__SANHUB_RUNNING and getgenv().__SANHUB and getgenv().__SANHUB.unlo
 end
 getgenv().__SANHUB_RUNNING = true
 
-local VERSION = "3.7.0"
+local VERSION = "4.0.0"
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UIS = game:GetService("UserInputService")
@@ -32,10 +33,24 @@ local function cam()
 end
 
 local Games = {
+    [122446657157717] = { name = "Sniper Arena", preset = {
+        mode = "Silent", part = "Head", prio = "FOV", fov = 120, pred = 0.14,
+        wall = false, hitbox = 1.6, trigger = true, trigFov = 14, hold = true,
+    }, features = {
+        { kind = "info", name = "Catatan", text = "Bullet hitscan. Silent + hitbox 1.6. Kalau kamera gelagapan, ganti Mode ke Mouse." },
+    } },
+    [116436175721792] = { name = "Snipers Arena", preset = {
+        mode = "Camera", part = "Head", prio = "Distance", fov = 160, pred = 0.18,
+        wall = true, hitbox = 1.4,
+    } },
+    [286090429] = { name = "Arsenal", preset = {
+        mode = "Mouse", part = "Head", fov = 130, smooth = 0.35, pred = 0.08,
+    } },
+    [292439477] = { name = "Phantom Forces", preset = {
+        mode = "Camera", part = "Head", fov = 100, pred = 0.22, wall = true,
+    } },
     [4924922222] = { name = "Brookhaven", features = { { kind = "prompt", name = "Auto Interact", match = "", interval = 0.5 } } },
     [606849621]  = { name = "Jailbreak", features = { { kind = "prompt", name = "Auto Interact", match = "", interval = 0.4 } } },
-    [286090429]  = { name = "Arsenal", features = { { kind = "prompt", name = "Auto Interact", match = "", interval = 0.4 } } },
-    [292439477]  = { name = "Phantom Forces", features = { { kind = "prompt", name = "Auto Interact", match = "", interval = 0.5 } } },
     [189707]     = { name = "Natural Disaster Survival", features = { { kind = "prompt", name = "Auto Interact", match = "", interval = 0.5 } } },
     [192800]     = { name = "Work at a Pizza Place", features = { { kind = "prompt", name = "Auto Interact", match = "", interval = 0.5 } } },
     [3707318666] = { name = "MeepCity", features = { { kind = "prompt", name = "Auto Interact", match = "", interval = 0.6 } } },
@@ -118,6 +133,8 @@ local Games = {
 }
 
 local Hints = {
+    ["sniper arena"] = 122446657157717, ["snipers arena"] = 116436175721792,
+    ["arsenal"] = 286090429, ["phantom forces"] = 292439477,
     ["blox fruits"] = 2753915549, ["grow a garden"] = 126884695634066,
     ["steal a brainrot"] = 109983668079237, ["pet simulator"] = 8737899170,
     ["sol's rng"] = 15532962292, ["murder mystery"] = 142823291,
@@ -247,6 +264,7 @@ function AI.build()
         lines[#lines + 1] = line
     end
     lines[#lines + 1] = "Helper: getgenv().__SANHUB.util -> hrp(), tp(v), prompts(filter), findRemote(pat), notify(t,m)"
+    lines[#lines + 1] = "Aim: getgenv().__SANHUB.aim -> set(bool), modeSet(m), fov, pred, part"
     lines[#lines + 1] = "Loop wajib: while not getgenv().__SANHUB_AI_STOP do ... task.wait(0.3) end"
     return table.concat(lines, "\n")
 end
@@ -413,9 +431,19 @@ track(RunService.RenderStepped:Connect(function()
     end
 end))
 
-local Aim = { on = false, mode = "Client", team = true, fov = 130, smooth = 0.28,
-              part = "Head", wall = false, pred = 0.1, hold = false, target = nil, jit = 0.6, jitOn = false, ct = nil }
-local function vis(part)
+--[[ ===== AIM CLIENT v4 | Sniper Arena & FPS generik ===== ]]
+local Aim = {
+    on = false, mode = "Silent", part = "Head", prio = "FOV",
+    team = true, fov = 140, smooth = 0.30, pred = 0.12, wall = false,
+    hold = false, key = Enum.KeyCode.E, jit = 0.4, jitOn = false,
+    trigger = false, trigFov = 20, trigDelay = 0.03,
+    hitbox = 1, drawFov = true, drawTgt = true, maxDist = 3000,
+    rescan = 0.2, camType = true, ct = nil, firing = false,
+    target = nil, tpart = nil, cands = {}, at = 0, hb = {},
+    fovC = nil, tgtC = nil, dot = nil, lastFire = 0,
+}
+
+local function aimVis(part)
     local c = cam()
     if not c then return false end
     local rp = RaycastParams.new()
@@ -423,51 +451,235 @@ local function vis(part)
     rp.FilterDescendantsInstances = { LP.Character, part.Parent }
     return workspace:Raycast(c.CFrame.Position, part.Position - c.CFrame.Position, rp) == nil
 end
-local function alive(p)
-    if not p or not p.Parent then return false end
-    local h = p.Parent:FindFirstChildOfClass("Humanoid")
+
+local function aimAlive(part)
+    if not part or not part.Parent then return false end
+    local h = part.Parent:FindFirstChildOfClass("Humanoid")
     return h and h.Health > 0
 end
-local function scan()
+
+local function aimGather()
+    local out, seen = {}, {}
+    local function walk(inst, depth)
+        if depth > 3 then return end
+        for _, d in ipairs(inst:GetChildren()) do
+            local hum = d:FindFirstChildOfClass("Humanoid")
+            if hum and not seen[d] and d ~= LP.Character then
+                seen[d] = true
+                if hum.Health > 0 then
+                    local pl = Players:GetPlayerFromCharacter(d)
+                    if not (pl and Aim.team and LP.Team and pl.Team == LP.Team) then
+                        out[#out + 1] = d
+                    end
+                end
+            elseif d:IsA("Folder") or d:IsA("Model") then
+                walk(d, depth + 1)
+            end
+        end
+    end
+    walk(workspace, 0)
+    return out
+end
+
+local function hbAdd(ch)
+    if Aim.hitbox <= 1 or Aim.hb[ch] then return end
+    local p = ch:FindFirstChild(Aim.part) or ch:FindFirstChild("HumanoidRootPart")
+    if not p then return end
+    local box = Instance.new("Part")
+    box.Name = "SanHubHB"
+    box.Size = p.Size * Aim.hitbox
+    box.CFrame = p.CFrame
+    box.Transparency = 1
+    box.CanCollide = false
+    box.CanTouch = false
+    box.Massless = true
+    box.Anchored = false
+    box.Parent = ch
+    local w = Instance.new("WeldConstraint")
+    w.Part0, w.Part1, w.Parent = box, p, box
+    Aim.hb[ch] = box
+end
+
+function Aim.hbClear()
+    for _, b in pairs(Aim.hb) do pcall(function() b:Destroy() end) end
+    table.clear(Aim.hb)
+end
+
+local function aimPick()
     local c = cam()
     if not c then return nil end
     local mp = UIS:GetMouseLocation()
-    local best, bd = nil, Aim.fov
-    for _, pl in ipairs(Players:GetPlayers()) do
-        if pl ~= LP and pl.Character then
-            local h = pl.Character:FindFirstChildOfClass("Humanoid")
-            local pt = pl.Character:FindFirstChild(Aim.part) or pl.Character:FindFirstChild("HumanoidRootPart")
-            if h and pt and h.Health > 0 and not (Aim.team and LP.Team and pl.Team == LP.Team) then
-                local sp, on = c:WorldToViewportPoint(pt.Position)
-                if on and (not Aim.wall or vis(pt)) then
-                    local d = (Vector2.new(sp.X, sp.Y) - mp).Magnitude
-                    if d < bd then bd, best = d, pt end
+    local best, bestPart, bs = nil, nil, math.huge
+    for _, ch in ipairs(Aim.cands) do
+        if ch.Parent then
+            local hum = ch:FindFirstChildOfClass("Humanoid")
+            local pt = ch:FindFirstChild(Aim.part) or ch:FindFirstChild("HumanoidRootPart")
+            if hum and hum.Health > 0 and pt then
+                local dist = (pt.Position - c.CFrame.Position).Magnitude
+                if dist <= Aim.maxDist then
+                    local sp, on = c:WorldToViewportPoint(pt.Position)
+                    if on then
+                        local sd = (Vector2.new(sp.X, sp.Y) - mp).Magnitude
+                        if sd <= Aim.fov and (not Aim.wall or aimVis(pt)) then
+                            local s = sd
+                            if Aim.prio == "Distance" then s = dist
+                            elseif Aim.prio == "Health" then s = hum.Health end
+                            if s < bs then bs, best, bestPart = s, ch, pt end
+                        end
+                    end
                 end
             end
         end
     end
-    return best
+    return best, bestPart
 end
+
+local function triggerFire()
+    task.wait(Aim.trigDelay)
+    if mouse1click then pcall(mouse1click) return end
+    if mouse1press and mouse1release then
+        pcall(mouse1press) task.wait(0.03) pcall(mouse1release) return
+    end
+    pcall(function()
+        local vim = game:GetService("VirtualInputManager")
+        local mp = UIS:GetMouseLocation()
+        vim:SendMouseButtonEvent(mp.X, mp.Y, 0, true, game, 0)
+        vim:SendMouseButtonEvent(mp.X, mp.Y, 0, false, game, 0)
+    end)
+end
+
+function Aim.set(v)
+    if Aim.on == v then return end
+    Aim.on = v
+    local c = cam()
+    if v then
+        if typeof(Drawing) == "table" then
+            if not Aim.fovC then
+                Aim.fovC = Drawing.new("Circle")
+                Aim.fovC.Thickness = 1.5
+                Aim.fovC.NumSides = 48
+                Aim.fovC.Filled = false
+                Aim.fovC.Color = Color3.fromRGB(193, 122, 235)
+                Aim.fovC.Transparency = 1
+                Aim.fovC.Visible = false
+            end
+            if not Aim.tgtC then
+                Aim.tgtC = Drawing.new("Circle")
+                Aim.tgtC.Radius = 5
+                Aim.tgtC.Thickness = 1.5
+                Aim.tgtC.Color = Color3.fromRGB(255, 60, 60)
+                Aim.tgtC.Filled = false
+                Aim.tgtC.Visible = false
+            end
+            if not Aim.dot then
+                Aim.dot = Drawing.new("Circle")
+                Aim.dot.Radius = 2
+                Aim.dot.Thickness = 1
+                Aim.dot.Filled = true
+                Aim.dot.Color = Color3.fromRGB(255, 255, 255)
+                Aim.dot.Visible = false
+            end
+        end
+        if c and Aim.mode ~= "Mouse" and Aim.camType then
+            Aim.ct = Aim.ct or c.CameraType
+            c.CameraType = Enum.CameraType.Scriptable
+        end
+    else
+        Aim.target, Aim.tpart, Aim.firing = nil, nil, false
+        if c and Aim.ct then
+            pcall(function() c.CameraType = Aim.ct end)
+            Aim.ct = nil
+        end
+        for _, d in ipairs({ Aim.fovC, Aim.tgtC, Aim.dot }) do
+            if d then d.Visible = false end
+        end
+        Aim.hbClear()
+    end
+end
+
+function Aim.modeSet(m)
+    Aim.mode = m
+    local c = cam()
+    if not c or not Aim.on then return end
+    if m == "Mouse" then
+        if Aim.ct then pcall(function() c.CameraType = Aim.ct end) Aim.ct = nil end
+    elseif Aim.camType then
+        Aim.ct = Aim.ct or c.CameraType
+        c.CameraType = Enum.CameraType.Scriptable
+    end
+end
+
+track(UIS.InputBegan:Connect(function(i, gp)
+    if gp then return end
+    if i.UserInputType == Enum.UserInputType.MouseButton1 then Aim.firing = true end
+end))
+track(UIS.InputEnded:Connect(function(i)
+    if i.UserInputType == Enum.UserInputType.MouseButton1 then Aim.firing = false end
+end))
+track(Players.PlayerRemoving:Connect(function() if next(Aim.hb) then Aim.hbClear() end end))
+
 track(RunService.RenderStepped:Connect(function()
-    if not Aim.on then Aim.target = nil return end
-    if Aim.hold and not UIS:IsKeyDown(Enum.KeyCode.E) then return end
     local c = cam()
     if not c then return end
-    if not alive(Aim.target) then Aim.target = scan() end
-    local t = Aim.target
-    if not t then return end
-    local pos = t.Position + t.AssemblyLinearVelocity * Aim.pred
-    if Aim.jitOn and Aim.jit > 0 then
-        pos = pos + Vector3.new((math.random() - .5) * Aim.jit, (math.random() - .5) * Aim.jit, (math.random() - .5) * Aim.jit)
+    local mp = UIS:GetMouseLocation()
+    local held = Aim.firing or UIS:IsKeyDown(Aim.key)
+
+    if Aim.fovC then
+        Aim.fovC.Position = mp
+        Aim.fovC.Radius = Aim.fov
+        Aim.fovC.Visible = Aim.on and Aim.drawFov and (not Aim.hold or held)
     end
-    if Aim.mode == "Lock" then
-        c.CFrame = CFrame.new(c.CFrame.Position, pos)
-    elseif Aim.mode == "Mouse" and mousemoverel then
+    if Aim.dot then Aim.dot.Position = mp Aim.dot.Visible = Aim.on end
+    if not Aim.on then Aim.target = nil return end
+
+    if os.clock() - Aim.at > Aim.rescan then
+        Aim.at = os.clock()
+        Aim.cands = aimGather()
+        if Aim.hitbox > 1 then
+            for _, ch in ipairs(Aim.cands) do hbAdd(ch) end
+        end
+    end
+
+    local t, tp = Aim.target, Aim.tpart
+    if not (aimAlive(tp) and tp.Parent == t) then
+        t, tp = aimPick()
+        Aim.target, Aim.tpart = t, tp
+    end
+
+    if Aim.tgtC then
+        if tp and tp.Parent then
+            local sp, on = c:WorldToViewportPoint(tp.Position)
+            Aim.tgtC.Position = Vector2.new(sp.X, sp.Y)
+            Aim.tgtC.Visible = on
+        else
+            Aim.tgtC.Visible = false
+        end
+    end
+
+    if Aim.trigger and tp and tp.Parent then
+        local sp, on = c:WorldToViewportPoint(tp.Position)
+        if on and (Vector2.new(sp.X, sp.Y) - mp).Magnitude <= Aim.trigFov
+            and os.clock() - Aim.lastFire > 0.09 then
+            Aim.lastFire = os.clock()
+            task.spawn(triggerFire)
+        end
+    end
+
+    local active = (not Aim.hold) or held
+    if not tp or not tp.Parent or not active then return end
+
+    local pos = tp.Position + tp.AssemblyLinearVelocity * Aim.pred
+    if Aim.jitOn and Aim.jit > 0 then
+        pos += Vector3.new((math.random() - .5) * Aim.jit, (math.random() - .5) * Aim.jit, (math.random() - .5) * Aim.jit)
+    end
+
+    if Aim.mode == "Mouse" and mousemoverel then
         local sp = c:WorldToViewportPoint(pos)
-        local mp = UIS:GetMouseLocation()
         mousemoverel((sp.X - mp.X) * Aim.smooth, (sp.Y - mp.Y) * Aim.smooth)
+    elseif Aim.mode == "Silent" then
+        if held then c.CFrame = CFrame.new(c.CFrame.Position, pos) end
     else
-        c.CFrame = c.CFrame:Lerp(CFrame.new(c.CFrame.Position, pos), Aim.smooth)
+        c.CFrame = c.CFrame:Lerp(CFrame.new(c.CFrame.Position, pos), math.clamp(Aim.smooth, 0.02, 1))
     end
 end))
 
@@ -591,7 +803,6 @@ local function stopF(f) running[f.name] = false end
 
 local function uniq() return tostring(math.random(100000, 999999)) end
 
--- Panggil method dengan nama alternatif; log kalau semuanya gagal.
 local function attempt(target, names, label, buildArgs)
     for _, name in ipairs(names) do
         local fn = target and target[name]
@@ -637,7 +848,7 @@ local function starSection(s)
             return {
                 Name = o.title, Placeholder = o.placeholder, PlaceholderText = o.placeholder,
                 CurrentValue = o.value, Callback = o.cb,
-            }, "in" .. uniq())
+            }, "in" .. uniq()
         end)
     end
     function S.paragraph(_, a, b)
@@ -668,7 +879,6 @@ local function starAdapter(lib)
         })
         pcall(function() w:CreateTabSection("Home", false) end)
 
-        -- Watchdog: window kadang ke-minimize sendiri setelah build.
         task.delay(4, function()
             pcall(function()
                 w.Minimized = false
@@ -972,38 +1182,46 @@ local function build(ad, backend, entry)
     sVis:slider({ title = "Max Distance", min = 100, max = 20000, step = 100, value = 2500, cb = function(v) ESP.maxd = v end })
     sVis:toggle({ title = "Fullbright", cb = function(v) SF.fullbright(v) end })
 
-    local sAim = Uni:section("Combat")
-    sAim:toggle({ title = "Aim ON", cb = function(v)
-        Aim.on = v
-        Aim.target = nil
-        local c = cam()
-        if not c then return end
-        if v and Aim.mode ~= "Mouse" then
-            Aim.ct = Aim.ct or c.CameraType
-            c.CameraType = Enum.CameraType.Scriptable
-        elseif not v and Aim.ct then
-            c.CameraType = Aim.ct
-            Aim.ct = nil
-        end
-    end })
-    sAim:dropdown({ title = "Mode", values = { "Client", "Lock", "Mouse" }, value = "Client", cb = function(v)
-        Aim.mode = v
-        local c = cam()
-        if not c or not Aim.on then return end
-        if v == "Mouse" then
-            if Aim.ct then c.CameraType = Aim.ct Aim.ct = nil end
-        else
-            Aim.ct = Aim.ct or c.CameraType
-            c.CameraType = Enum.CameraType.Scriptable
-        end
-    end })
-    sAim:dropdown({ title = "Part", values = { "Head", "HumanoidRootPart", "UpperTorso" }, value = "Head", cb = function(v) Aim.part = v end })
-    sAim:slider({ title = "FOV", min = 20, max = 600, step = 10, value = 130, cb = function(v) Aim.fov = v end })
-    sAim:slider({ title = "Smooth", min = 0.05, max = 1, step = 0.01, value = 0.28, cb = function(v) Aim.smooth = v end })
-    sAim:slider({ title = "Prediction", min = 0, max = 0.4, step = 0.01, value = 0.1, cb = function(v) Aim.pred = v end })
-    sAim:toggle({ title = "Wall Check", cb = function(v) Aim.wall = v end })
-    sAim:toggle({ title = "Hold [E]", cb = function(v) Aim.hold = v end })
-    sAim:toggle({ title = "Aim Jitter", cb = function(v) Aim.jitOn = v end })
+    -- Tab Aim. Dibungkus pcall: satu widget rusak tidak boleh matiin seluruh UI.
+    pcall(function()
+        local AT = win:tab({ title = "Aim", icon = "solar:crosshair-bold-duotone" })
+
+        local sA0 = AT:section("Aim")
+        sA0:toggle({ title = "AIM ON", value = Aim.on, cb = function(v) Aim.set(v) end })
+        sA0:dropdown({ title = "Mode", values = { "Silent", "Camera", "Mouse" }, value = Aim.mode, cb = function(v) Aim.modeSet(v) end })
+        sA0:paragraph("Mode", "Silent = kamera snap cuma pas nembak. Camera = ngikutin terus. Mouse = mousemoverel, aman buat kamera custom.")
+
+        local sA1 = AT:section("Target")
+        sA1:dropdown({ title = "Part", values = { "Head", "UpperTorso", "HumanoidRootPart" }, value = Aim.part, cb = function(v) Aim.part = v Aim.hbClear() end })
+        sA1:dropdown({ title = "Prioritas", values = { "FOV", "Distance", "Health" }, value = Aim.prio, cb = function(v) Aim.prio = v end })
+        sA1:slider({ title = "Max Distance", min = 200, max = 8000, step = 100, value = Aim.maxDist, cb = function(v) Aim.maxDist = v end })
+        sA1:toggle({ title = "Team Check", value = true, cb = function(v) Aim.team = v end })
+        sA1:toggle({ title = "Wall Check", cb = function(v) Aim.wall = v end })
+
+        local sA2 = AT:section("Feel")
+        sA2:slider({ title = "FOV", min = 20, max = 600, step = 10, value = Aim.fov, cb = function(v) Aim.fov = v end })
+        sA2:slider({ title = "Smooth", min = 0.05, max = 1, step = 0.01, value = Aim.smooth, cb = function(v) Aim.smooth = v end })
+        sA2:slider({ title = "Prediction", min = 0, max = 0.4, step = 0.01, value = Aim.pred, cb = function(v) Aim.pred = v end })
+        sA2:slider({ title = "Jitter", min = 0, max = 2, step = 0.1, value = Aim.jit, cb = function(v) Aim.jit = v end })
+        sA2:toggle({ title = "Jitter ON", cb = function(v) Aim.jitOn = v end })
+        sA2:toggle({ title = "Hold Mouse1", cb = function(v) Aim.hold = v end })
+
+        local sA3 = AT:section("Ekstra")
+        sA3:slider({ title = "Hitbox", min = 1, max = 5, step = 0.1, value = Aim.hitbox, cb = function(v)
+            Aim.hitbox = v Aim.hbClear()
+            if v > 1 then for _, ch in ipairs(Aim.cands) do hbAdd(ch) end end
+        end })
+        sA3:toggle({ title = "Triggerbot", cb = function(v) Aim.trigger = v end })
+        sA3:slider({ title = "Trigger FOV", min = 2, max = 80, step = 1, value = Aim.trigFov, cb = function(v) Aim.trigFov = v end })
+        sA3:slider({ title = "Trigger Delay", min = 0, max = 0.2, step = 0.01, value = Aim.trigDelay, cb = function(v) Aim.trigDelay = v end })
+        sA3:toggle({ title = "FOV Circle", value = true, cb = function(v) Aim.drawFov = v end })
+        sA3:toggle({ title = "Target Dot", value = true, cb = function(v) Aim.drawTgt = v end })
+        sA3:button({ title = "Reset ke Default", icon = "rotate-ccw", cb = function()
+            Aim.mode, Aim.part, Aim.prio, Aim.fov, Aim.smooth = "Silent", "Head", "FOV", 140, 0.30
+            Aim.pred, Aim.wall, Aim.hold, Aim.hitbox, Aim.trigger = 0.12, false, false, 1, false
+            Aim.hbClear() util.notify("Aim", "Default dipulihkan")
+        end })
+    end)
 
     local sMove = Uni:section("Movement")
     sMove:toggle({ title = "Fly", cb = function(v) MV.fly = v if not v then flyStop() end end })
@@ -1049,7 +1267,7 @@ local function build(ad, backend, entry)
     local sGen = AIT:section("Generator")
     sGen:paragraph("Cara pakai", "Pilih persona, scan, main manual 10-20 detik, generate, baca kode, baru Run.")
 
-    local AgentList = { "luau-scripter", "remote-cartographer", "prompt-engineer", "ui-builder", "perf-guard", "reality-checker" }
+    local AgentList = { "luau-scripter", "aim-engineer", "remote-cartographer", "prompt-engineer", "ui-builder", "perf-guard", "reality-checker" }
     pcall(function()
         if AI.origin == "" then return end
         local d = Http:JSONDecode(game:HttpGet(AI.origin .. "/api/agents"))
@@ -1090,7 +1308,7 @@ local function build(ad, backend, entry)
         end
     else
         local GT = win:tab({ title = "Game", icon = "solar:gamepad-bold-duotone" })
-        GT:paragraph("PlaceId " .. game.PlaceId .. " belum ada preset", "Pakai tab Universal / Tools, atau coba tab AI.")
+        GT:paragraph("PlaceId " .. game.PlaceId .. " belum ada preset", "Pakai tab Universal / Aim / Tools, atau coba tab AI.")
     end
 
     util.notify("SanHub", "v" .. VERSION .. " · UI: " .. backend)
@@ -1103,11 +1321,20 @@ local function main()
         for h, id in pairs(Hints) do if n:find(h, 1, true) then entry = Games[id] break end end
     end
 
+    if entry and entry.preset then
+        for k, v in pairs(entry.preset) do Aim[k] = v end
+    end
+
     local ad, backend = pickBackend()
     if not ad then ad, backend = fallbackAdapter(), "internal" end
 
     local ok, err = pcall(build, ad, backend, entry)
-    if ok then return end
+    if ok then
+        if entry and entry.preset then
+            task.delay(1.5, function() pcall(Aim.set, true) end)
+        end
+        return
+    end
 
     warn("[SanHub] UI gagal: " .. tostring(err))
     pcall(function() if WIN and WIN.destroy then WIN.destroy(WIN) end end)
@@ -1120,6 +1347,10 @@ end
 local function unload()
     ESP.clearAll()
     flyStop()
+    Aim.set(false)
+    for _, d in ipairs({ Aim.fovC, Aim.tgtC, Aim.dot }) do pcall(function() d:Destroy() end) end
+    Aim.fovC, Aim.tgtC, Aim.dot = nil, nil, nil
+    Aim.hbClear()
     local c = workspace.CurrentCamera
     if c and Aim.ct then pcall(function() c.CameraType = Aim.ct end) Aim.ct = nil end
     for k in pairs(running) do running[k] = false end
@@ -1132,7 +1363,7 @@ local function unload()
     print("[SanHub] unloaded")
 end
 
-getgenv().__SANHUB = { util = util, unload = unload, version = VERSION }
+getgenv().__SANHUB = { util = util, unload = unload, version = VERSION, aim = Aim }
 
 local ok, err = pcall(main)
 if not ok then
