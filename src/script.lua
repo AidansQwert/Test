@@ -1,4 +1,4 @@
---[[ SanHub v3.4.0 | single file | Delta ]]
+--[[ SanHub v3.4.1 | single file | Delta ]]
 -- UI hybrid: WindUI -> Luna -> fallback internal.
 -- Tab AI: scan remote -> Gemini nulis fitur -> Run.
 
@@ -9,7 +9,7 @@ if getgenv().__SANHUB_RUNNING and getgenv().__SANHUB and getgenv().__SANHUB.unlo
 end
 getgenv().__SANHUB_RUNNING = true
 
-local VERSION = "3.4.0"
+local VERSION = "3.4.1"
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UIS = game:GetService("UserInputService")
@@ -18,7 +18,18 @@ local TPS = game:GetService("TeleportService")
 local RS = game:GetService("ReplicatedStorage")
 local Http = game:GetService("HttpService")
 local LP = Players.LocalPlayer
-local Cam = workspace.CurrentCamera
+
+-- Kamera bisa nil kalau script di-inject pas loading. Jangan disimpan, ambil ulang tiap dipakai.
+local function cam()
+    local c = workspace.CurrentCamera
+    if c then return c end
+    for _ = 1, 30 do
+        task.wait(0.1)
+        c = workspace.CurrentCamera
+        if c then return c end
+    end
+    return c
+end
 
 local Games = {
     [4924922222] = { name = "Brookhaven", features = { { kind = "prompt", name = "Auto Interact", match = "", interval = 0.5 } } },
@@ -368,22 +379,24 @@ track(RunService.RenderStepped:Connect(function()
     end
     local me = util.hrp()
     if not me then return end
+    local c = cam()
+    if not c then return end
     for p, o in pairs(ESP.objs) do
         local hrp = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
         local head = p.Character and p.Character:FindFirstChild("Head")
         if hrp and head then
             local d = (hrp.Position - me.Position).Magnitude
-            local vis = d <= ESP.maxd
-            if o.h then o.h.Enabled = vis end
+            local visd = d <= ESP.maxd
+            if o.h then o.h.Enabled = visd end
             if o.bb then
-                o.bb.Enabled = vis
-                if o.l and vis then o.l.Text = p.Name .. " [" .. math.floor(d) .. "]" end
+                o.bb.Enabled = visd
+                if o.l and visd then o.l.Text = p.Name .. " [" .. math.floor(d) .. "]" end
             end
             local sq = ESP.sq[p]
             if sq then
-                local a, on = Cam:WorldToViewportPoint(head.Position + Vector3.new(0, 1.6, 0))
-                local b = Cam:WorldToViewportPoint(hrp.Position - Vector3.new(0, 2.6, 0))
-                if vis and on then
+                local a, on = c:WorldToViewportPoint(head.Position + Vector3.new(0, 1.6, 0))
+                local b = c:WorldToViewportPoint(hrp.Position - Vector3.new(0, 2.6, 0))
+                if visd and on then
                     local h = math.abs(b.Y - a.Y)
                     sq.Size = Vector2.new(h * 0.55, h)
                     sq.Position = Vector2.new(a.X - h * 0.275, a.Y)
@@ -397,12 +410,14 @@ track(RunService.RenderStepped:Connect(function()
 end))
 
 local Aim = { on = false, mode = "Client", team = true, fov = 130, smooth = 0.28,
-              part = "Head", wall = false, pred = 0.1, hold = false, target = nil, jit = 0.6, jitOn = false }
+              part = "Head", wall = false, pred = 0.1, hold = false, target = nil, jit = 0.6, jitOn = false, ct = nil }
 local function vis(part)
+    local c = cam()
+    if not c then return false end
     local rp = RaycastParams.new()
     pcall(function() rp.FilterType = Enum.RaycastFilterType.Exclude end)
     rp.FilterDescendantsInstances = { LP.Character, part.Parent }
-    return workspace:Raycast(Cam.CFrame.Position, part.Position - Cam.CFrame.Position, rp) == nil
+    return workspace:Raycast(c.CFrame.Position, part.Position - c.CFrame.Position, rp) == nil
 end
 local function alive(p)
     if not p or not p.Parent then return false end
@@ -410,6 +425,8 @@ local function alive(p)
     return h and h.Health > 0
 end
 local function scan()
+    local c = cam()
+    if not c then return nil end
     local mp = UIS:GetMouseLocation()
     local best, bd = nil, Aim.fov
     for _, pl in ipairs(Players:GetPlayers()) do
@@ -417,7 +434,7 @@ local function scan()
             local h = pl.Character:FindFirstChildOfClass("Humanoid")
             local pt = pl.Character:FindFirstChild(Aim.part) or pl.Character:FindFirstChild("HumanoidRootPart")
             if h and pt and h.Health > 0 and not (Aim.team and LP.Team and pl.Team == LP.Team) then
-                local sp, on = Cam:WorldToViewportPoint(pt.Position)
+                local sp, on = c:WorldToViewportPoint(pt.Position)
                 if on and (not Aim.wall or vis(pt)) then
                     local d = (Vector2.new(sp.X, sp.Y) - mp).Magnitude
                     if d < bd then bd, best = d, pt end
@@ -430,6 +447,8 @@ end
 track(RunService.RenderStepped:Connect(function()
     if not Aim.on then Aim.target = nil return end
     if Aim.hold and not UIS:IsKeyDown(Enum.KeyCode.E) then return end
+    local c = cam()
+    if not c then return end
     if not alive(Aim.target) then Aim.target = scan() end
     local t = Aim.target
     if not t then return end
@@ -438,13 +457,13 @@ track(RunService.RenderStepped:Connect(function()
         pos = pos + Vector3.new((math.random() - .5) * Aim.jit, (math.random() - .5) * Aim.jit, (math.random() - .5) * Aim.jit)
     end
     if Aim.mode == "Lock" then
-        Cam.CFrame = CFrame.new(Cam.CFrame.Position, pos)
+        c.CFrame = CFrame.new(c.CFrame.Position, pos)
     elseif Aim.mode == "Mouse" and mousemoverel then
-        local sp = Cam:WorldToViewportPoint(pos)
+        local sp = c:WorldToViewportPoint(pos)
         local mp = UIS:GetMouseLocation()
         mousemoverel((sp.X - mp.X) * Aim.smooth, (sp.Y - mp.Y) * Aim.smooth)
     else
-        Cam.CFrame = Cam.CFrame:Lerp(CFrame.new(Cam.CFrame.Position, pos), Aim.smooth)
+        c.CFrame = c.CFrame:Lerp(CFrame.new(c.CFrame.Position, pos), Aim.smooth)
     end
 end))
 
@@ -774,9 +793,10 @@ local function fallbackAdapter()
     sg.DisplayOrder = 999
     sg.Parent = holder
 
-    local vp = Cam.ViewportSize
-    local W = math.min(vp.X - 24, 440)
-    local H = math.min(vp.Y - 110, 380)
+    local c0 = cam()
+    local vp = (c0 and c0.ViewportSize) or Vector2.new(1280, 720)
+    local W = math.clamp(vp.X - 24, 260, 440)
+    local H = math.clamp(vp.Y - 110, 200, 380)
     local main = Instance.new("Frame")
     main.Size = UDim2.fromOffset(W, H)
     main.Position = UDim2.new(0.5, -W / 2, 0.5, -H / 2)
@@ -893,7 +913,7 @@ local function pickBackend()
         local ok, lib = pcall(function()
             return loadstring(game:HttpGet(src.url))()
         end)
-        if ok and type(lib) == "table" then
+        if ok and type(lib) == "table" and lib.CreateWindow then
             local ok2, ad = pcall(src.adapter, lib)
             if ok2 and ad then return ad, src.name end
         end
@@ -904,17 +924,7 @@ end
 local WIN
 local ADAPTER
 
-local function main()
-    local entry = Games[game.PlaceId] or Games[game.GameId]
-    if not entry then
-        local n = game.Name:lower()
-        for h, id in pairs(Hints) do if n:find(h, 1, true) then entry = Games[id] break end end
-    end
-
-    local ad, backend = pickBackend()
-    if not ad then
-        ad, backend = fallbackAdapter(), "fallback"
-    end
+local function build(ad, backend, entry)
     ADAPTER = ad
     Notify = function(t, m) ad:notify(t, m) end
 
@@ -932,8 +942,30 @@ local function main()
     sVis:toggle({ title = "Fullbright", cb = function(v) SF.fullbright(v) end })
 
     local sAim = Uni:section("Combat")
-    sAim:toggle({ title = "Aim ON", cb = function(v) Aim.on = v Aim.target = nil end })
-    sAim:dropdown({ title = "Mode", values = { "Client", "Lock", "Mouse" }, value = "Client", cb = function(v) Aim.mode = v end })
+    sAim:toggle({ title = "Aim ON", cb = function(v)
+        Aim.on = v
+        Aim.target = nil
+        local c = cam()
+        if not c then return end
+        if v and Aim.mode ~= "Mouse" then
+            Aim.ct = Aim.ct or c.CameraType
+            c.CameraType = Enum.CameraType.Scriptable
+        elseif not v and Aim.ct then
+            c.CameraType = Aim.ct
+            Aim.ct = nil
+        end
+    end })
+    sAim:dropdown({ title = "Mode", values = { "Client", "Lock", "Mouse" }, value = "Client", cb = function(v)
+        Aim.mode = v
+        local c = cam()
+        if not c or not Aim.on then return end
+        if v == "Mouse" then
+            if Aim.ct then c.CameraType = Aim.ct Aim.ct = nil end
+        else
+            Aim.ct = Aim.ct or c.CameraType
+            c.CameraType = Enum.CameraType.Scriptable
+        end
+    end })
     sAim:dropdown({ title = "Part", values = { "Head", "HumanoidRootPart", "UpperTorso" }, value = "Head", cb = function(v) Aim.part = v end })
     sAim:slider({ title = "FOV", min = 20, max = 600, step = 10, value = 130, cb = function(v) Aim.fov = v end })
     sAim:slider({ title = "Smooth", min = 0.05, max = 1, step = 0.01, value = 0.28, cb = function(v) Aim.smooth = v end })
@@ -1022,11 +1054,34 @@ local function main()
     util.notify("SanHub", "v" .. VERSION .. " · UI: " .. backend)
 end
 
+local function main()
+    local entry = Games[game.PlaceId] or Games[game.GameId]
+    if not entry then
+        local n = game.Name:lower()
+        for h, id in pairs(Hints) do if n:find(h, 1, true) then entry = Games[id] break end end
+    end
+
+    local ad, backend = pickBackend()
+    if not ad then ad, backend = fallbackAdapter(), "fallback" end
+
+    local ok, err = pcall(build, ad, backend, entry)
+    if ok then return end
+
+    -- UI pihak ketiga gagal di tengah jalan: bersihkan, ulang pakai UI internal.
+    warn("[SanHub] UI gagal: " .. tostring(err))
+    pcall(function() if WIN and WIN.destroy then WIN.destroy(WIN) end end)
+    WIN = nil
+    for k in pairs(running) do running[k] = false end
+    build(fallbackAdapter(), "fallback", entry)
+end
+
 local function unload()
     ESP.clearAll()
     flyStop()
+    local c = workspace.CurrentCamera
+    if c and Aim.ct then pcall(function() c.CameraType = Aim.ct end) Aim.ct = nil end
     for k in pairs(running) do running[k] = false end
-    for _, c in ipairs(conns) do pcall(function() c:Disconnect() end) end
+    for _, c2 in ipairs(conns) do pcall(function() c2:Disconnect() end) end
     table.clear(conns)
     AI.recording = false
     AI.stop()
@@ -1038,4 +1093,9 @@ end
 getgenv().__SANHUB = { util = util, unload = unload, version = VERSION }
 
 local ok, err = pcall(main)
-if not ok then warn("[SanHub] fatal: " .. tostring(err)) unload() end
+if not ok then
+    warn("[SanHub] fatal: " .. tostring(err))
+    pcall(function() util.notify("SanHub fatal", tostring(err)) end)
+    task.wait(0.2)
+    pcall(unload)
+end
