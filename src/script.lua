@@ -1,5 +1,5 @@
---[[ SanHub v3.5.0 | single file | Delta ]]
--- UI hybrid: WindUI -> Luna -> fallback internal.
+--[[ SanHub v3.6.0 | single file | Delta ]]
+-- UI hybrid: Starlight -> WindUI -> Luna -> fallback internal.
 -- Tab AI: pilih persona -> scan remote -> Gemini nulis fitur -> Run.
 
 local loadstring = loadstring or load
@@ -9,7 +9,7 @@ if getgenv().__SANHUB_RUNNING and getgenv().__SANHUB and getgenv().__SANHUB.unlo
 end
 getgenv().__SANHUB_RUNNING = true
 
-local VERSION = "3.5.0"
+local VERSION = "3.6.0"
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UIS = game:GetService("UserInputService")
@@ -589,6 +589,102 @@ local function stopF(f) running[f.name] = false end
 
 -- ===== adapter layer =====
 
+local function uniq()
+    return tostring(math.random(100000, 999999))
+end
+
+local function starSection(s)
+    local S = {}
+    function S.toggle(_, o)
+        pcall(function()
+            s:CreateToggle({ Name = o.title, Tooltip = o.desc, CurrentValue = o.value, Callback = o.cb }, "tg" .. uniq())
+        end)
+    end
+    function S.slider(_, o)
+        pcall(function()
+            s:CreateSlider({
+                Name = o.title, Min = o.min, Max = o.max, CurrentValue = o.value,
+                Rounding = o.step, Step = o.step, Callback = o.cb,
+            }, "sl" .. uniq())
+        end)
+    end
+    function S.button(_, o)
+        pcall(function()
+            s:CreateButton({ Name = o.title, Tooltip = o.desc, Callback = o.cb }, "bt" .. uniq())
+        end)
+    end
+    function S.dropdown(_, o)
+        pcall(function()
+            s:CreateDropdown({ Name = o.title, Options = o.values, CurrentOption = o.value, Callback = o.cb }, "dd" .. uniq())
+        end)
+    end
+    function S.input(_, o)
+        local el
+        pcall(function()
+            el = s:CreateInput({
+                Name = o.title, Placeholder = o.placeholder,
+                CurrentValue = o.value, Callback = o.cb,
+            }, "in" .. uniq())
+        end)
+        return el
+    end
+    function S.paragraph(_, a, b)
+        pcall(function() s:CreateParagraph({ Name = tostring(a), Content = tostring(b) }, "pg" .. uniq()) end)
+    end
+    function S.setInput(_, el, txt)
+        if el then
+            pcall(function() el:Set(txt) end)
+        end
+    end
+    return S
+end
+
+local function starAdapter(lib)
+    local A = {}
+    function A.newWindow(o)
+        getgenv().InterfaceName = "SanHub"
+        getgenv().SecureMode = true
+        local w = lib:CreateWindow({
+            Name = o.title,
+            Subtitle = "v" .. VERSION,
+            LoadingEnabled = false,
+            NotifyOnCallbackError = true,
+            InterfaceAdvertisingPrompts = false,
+            FileSettings = { ConfigFolder = "SanHub" },
+        })
+        pcall(function() w:CreateTabSection("Home", false) end)
+        task.delay(4, function()
+            pcall(function()
+                w.Minimized = false
+                if w.Instance then w.Instance.Visible = true end
+            end)
+        end)
+        local W = {}
+        function W.tab(_, t)
+            local tb = w:CreateTab({ Name = t.title })
+            local T = {}
+            function T.section(_, title) return starSection(tb:CreateTabSection(title)) end
+            function T.paragraph(_, a, b)
+                pcall(function() tb:CreateParagraph({ Name = tostring(a), Content = tostring(b) }, "tp" .. uniq()) end)
+            end
+            return T
+        end
+        function W.destroy()
+            pcall(function() if w.Destroy then w:Destroy() end end)
+            pcall(function() if lib.Unload then lib:Unload() end end)
+        end
+        return W
+    end
+    function A.notify(t, m)
+        local ok = pcall(function() lib:Notify({ Title = tostring(t), Content = tostring(m), Duration = 4 }) end)
+        if not ok then
+            local ok2 = pcall(function() lib:Notification({ Title = tostring(t), Content = tostring(m) }) end)
+            if not ok2 then print("[SanHub] " .. tostring(t) .. ": " .. tostring(m)) end
+        end
+    end
+    return A
+end
+
 local function windSection(s)
     local S = {}
     function S.toggle(_, o) s:Toggle({ Title = o.title, Desc = o.desc, Value = o.value, Callback = o.cb }) end
@@ -784,6 +880,18 @@ local function fallbackSection(page)
         box.FocusLost:Connect(function() if o.cb then pcall(o.cb, box.Text) end end)
         return box
     end
+    function S.paragraph(_, a, b)
+        local l = Instance.new("TextLabel")
+        l.Size = UDim2.new(1, 0, 0, 0)
+        l.AutomaticSize = Enum.AutomaticSize.Y
+        l.BackgroundTransparency = 1
+        l.TextWrapped = true
+        l.TextSize = 11
+        l.TextColor3 = Color3.fromRGB(150, 140, 168)
+        l.TextXAlignment = Enum.TextXAlignment.Left
+        l.Text = tostring(a) .. ": " .. tostring(b)
+        l.Parent = page
+    end
     function S.setInput(_, el, txt) if el then pcall(function() el.Text = txt end) end end
     return S
 end
@@ -908,6 +1016,7 @@ local function fallbackAdapter()
 end
 
 local SOURCES = {
+    { name = "Starlight", url = "https://raw.nebulasoftworks.xyz/starlight", adapter = starAdapter },
     { name = "WindUI", url = "https://raw.githubusercontent.com/Footagesus/WindUI/main/dist/main.lua", adapter = windAdapter },
     { name = "Luna", url = "https://raw.githubusercontent.com/Nebula-Softworks/Luna-Interface-Suite/master/source.lua", adapter = lunaAdapter },
 }
@@ -1082,12 +1191,13 @@ local function main()
     local ok, err = pcall(build, ad, backend, entry)
     if ok then return end
 
-    -- UI pihak ketiga gagal di tengah jalan: bersihkan, ulang pakai UI internal.
+    -- Backend gagal di tengah jalan: bersihkan, ulang pakai UI internal.
     warn("[SanHub] UI gagal: " .. tostring(err))
     pcall(function() if WIN and WIN.destroy then WIN.destroy(WIN) end end)
     WIN = nil
     for k in pairs(running) do running[k] = false end
-    build(fallbackAdapter(), "fallback", entry)
+    local ok2, err2 = pcall(build, fallbackAdapter(), "fallback", entry)
+    if not ok2 then warn("[SanHub] fallback gagal: " .. tostring(err2)) end
 end
 
 local function unload()
