@@ -10,6 +10,9 @@
     "directory": "public",
     "binding": "ASSETS"
   },
+  "rules": [
+    { "type": "Text", "globs": ["**/*.lua"] }
+  ],
   "kv_namespaces": [
     {
       "binding": "KEYS",
