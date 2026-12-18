@@ -1,0 +1,19 @@
+{
+  "games": {
+    "126884695634066": { "name": "Grow a Garden", "file": "grow-a-garden" },
+    "109983668079237": { "name": "Steal a Brainrot", "file": "steal-a-brainrot" },
+    "15532962292": { "name": "Sol's RNG", "file": "sol-rng" },
+    "142823291": { "name": "Murder Mystery 2", "file": "mm2" },
+    "8737899170": { "name": "Pet Simulator 99", "file": "pet-sim-99" },
+    "6516141723": { "name": "Doors", "file": "doors" },
+    "6872265039": { "name": "BedWars", "file": "bedwars" },
+    "920587237": { "name": "Adopt Me", "file": "adopt-me" },
+    "185655149": { "name": "Welcome to Bloxburg", "file": "bloxburg" }
+  },
+  "hints": {
+    "doors": "doors",
+    "bedwars": "bedwars",
+    "adopt me": "adopt-me",
+    "bloxburg": "bloxburg"
+  }
+}
