@@ -1,8 +1,8 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "sanhub",
+  "name": "test",
   "main": "src/worker.js",
-  "compatibility_date": "2025-10-01",
+  "compatibility_date": "2026-12-16",
   "assets": { "directory": "./public", "binding": "ASSETS" },
   "kv_namespaces": [{ "binding": "KEYS", "id": "88bd8c964c824bf3a6d3a43efef7b083" }],
   "rules": [{ "type": "Text", "globs": ["**/*.lua"], "fallthrough": true }],
