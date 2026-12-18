@@ -1,7 +1,6 @@
---[[ SanHub v4.0.0 | single file | Delta ]]
+--[[ SanHub v4.1.0 | single file | Delta ]]
 -- UI: Starlight (satu-satunya backend). WindUI/Luna dibuang karena kena deteksi memori.
--- Tab Aim: modul bidik penuh (Silent/Camera/Mouse, triggerbot, hitbox, circle).
--- Tab AI: pilih persona -> scan remote -> Gemini nulis fitur -> Run.
+-- Tab Aim: modul bidik penuh. Tab AI: provider per-key (gemini bawaan, sisanya key sendiri).
 
 local loadstring = loadstring or load
 
@@ -10,7 +9,7 @@ if getgenv().__SANHUB_RUNNING and getgenv().__SANHUB and getgenv().__SANHUB.unlo
 end
 getgenv().__SANHUB_RUNNING = true
 
-local VERSION = "4.0.0"
+local VERSION = "4.1.0"
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UIS = game:GetService("UserInputService")
@@ -20,7 +19,6 @@ local RS = game:GetService("ReplicatedStorage")
 local Http = game:GetService("HttpService")
 local LP = Players.LocalPlayer
 
--- Kamera bisa nil kalau script di-inject pas loading. Jangan disimpan, ambil ulang tiap dipakai.
 local function cam()
     local c = workspace.CurrentCamera
     if c then return c end
@@ -186,6 +184,11 @@ AI.key = gg.__SANHUB_KEY or ""
 AI.origin = gg.__SANHUB_ORIGIN or ""
 AI.keyless = gg.__SANHUB_KEYLESS == true
 AI.agent = gg.__SANHUB_AGENT or "luau-scripter"
+AI.provider = "gemini"
+AI.apiKey = ""
+AI.baseUrl = ""
+AI.model = ""
+AI.hasKey = false
 
 local function ser(v, d)
     d = d or 0
@@ -269,12 +272,13 @@ function AI.build()
     return table.concat(lines, "\n")
 end
 
-local function httpPost(url, body)
+local function httpReq(method, url, body)
     local fn = (syn and syn.request) or (http and http.request) or http_request or request
     if not fn then return nil, "executor tanpa request" end
     local ok, r = pcall(fn, {
-        Url = url, Method = "POST",
-        Headers = { ["content-type"] = "application/json" }, Body = body,
+        Url = url, Method = method or "GET",
+        Headers = { ["content-type"] = "application/json" },
+        Body = body,
     })
     if ok and r and r.Body then return r.Body end
     return nil, "request gagal"
@@ -289,6 +293,39 @@ function AI.stop()
     end
 end
 
+function AI.loadProv()
+    if AI.origin == "" or (AI.key == "" and not AI.keyless) then return end
+    local body = httpReq("GET", AI.origin .. "/api/provider?key=" .. AI.key)
+    if not body then return end
+    local ok, d = pcall(function() return Http:JSONDecode(body) end)
+    if not ok or type(d) ~= "table" or not d.ok then return end
+    AI.provider = tostring(d.provider or "gemini")
+    AI.model = tostring(d.model or "")
+    AI.baseUrl = tostring(d.baseUrl or "")
+    AI.hasKey = d.hasKey == true
+    AI.keyMask = tostring(d.keyMask or "")
+    util.notify("Provider", AI.provider .. (AI.hasKey and " (key tersimpan)" or ""))
+end
+
+function AI.saveProv()
+    if AI.origin == "" then return util.notify("Provider", "origin kosong") end
+    if AI.key == "" and not AI.keyless then return util.notify("Provider", "isi key ESP dulu") end
+    local body = Http:JSONEncode({
+        key = AI.key, provider = AI.provider, apiKey = AI.apiKey,
+        baseUrl = AI.baseUrl, model = AI.model,
+    })
+    local res = httpReq("POST", AI.origin .. "/api/provider", body)
+    if not res then return util.notify("Provider", "request gagal") end
+    local ok, d = pcall(function() return Http:JSONDecode(res) end)
+    if not ok or type(d) ~= "table" then return util.notify("Provider", "balasan rusak") end
+    if d.ok then
+        AI.apiKey = ""
+        util.notify("Provider", "tersimpan untuk key ini")
+    else
+        util.notify("Provider", tostring(d.error or "gagal"))
+    end
+end
+
 function AI.generate(setOut, setStatus)
     if AI.origin == "" then return setStatus("Origin kosong, jalanin lewat loadstring web") end
     if AI.key == "" and not AI.keyless then return setStatus("Isi key ESP dulu") end
@@ -298,9 +335,12 @@ function AI.generate(setOut, setStatus)
     AI.out = ""
     AI.notes = ""
     setOut("")
-    setStatus("Minta ke Gemini...")
-    local body = Http:JSONEncode({ key = AI.key, goal = AI.goal, agent = AI.agent, context = AI.build() })
-    local res, err = httpPost(AI.origin .. "/api/ai", body)
+    setStatus("Minta ke " .. AI.provider .. "...")
+    local body = Http:JSONEncode({
+        key = AI.key, goal = AI.goal, agent = AI.agent, context = AI.build(),
+        provider = AI.provider, apiKey = AI.apiKey, baseUrl = AI.baseUrl, model = AI.model,
+    })
+    local res, err = httpReq("POST", AI.origin .. "/api/ai", body)
     if not res then return setStatus(err or "gagal") end
     local ok, data = pcall(function() return Http:JSONDecode(res) end)
     if not ok or type(data) ~= "table" then return setStatus("balasan bukan JSON") end
@@ -310,7 +350,7 @@ function AI.generate(setOut, setStatus)
     AI.out = tostring(data.code or "")
     if AI.out == "" then return setStatus("Kode kosong") end
     setOut(AI.out)
-    setStatus("Kode siap (" .. tostring(data.agent or AI.agent) .. "). Baca dulu, baru Run.")
+    setStatus("Kode siap (" .. tostring(data.model or AI.provider) .. "). Baca dulu, baru Run.")
 end
 
 function AI.run(code)
@@ -878,14 +918,12 @@ local function starAdapter(lib)
             FileSettings = { ConfigFolder = "SanHub" },
         })
         pcall(function() w:CreateTabSection("Home", false) end)
-
         task.delay(4, function()
             pcall(function()
                 w.Minimized = false
                 if w.Instance then w.Instance.Visible = true end
             end)
         end)
-
         local W = {}
         function W.tab(_, t)
             local tb = attempt(w, { "CreateTab", "CreateCategory", "CreatePage" }, "tab:" .. t.title, function()
@@ -922,7 +960,7 @@ local function starAdapter(lib)
     return A
 end
 
--- ===== UI internal (cadangan kalau Starlight gagal load) =====
+-- ===== UI internal (cadangan) =====
 
 local function fallbackSection(page)
     local S = {}
@@ -1182,14 +1220,12 @@ local function build(ad, backend, entry)
     sVis:slider({ title = "Max Distance", min = 100, max = 20000, step = 100, value = 2500, cb = function(v) ESP.maxd = v end })
     sVis:toggle({ title = "Fullbright", cb = function(v) SF.fullbright(v) end })
 
-    -- Tab Aim. Dibungkus pcall: satu widget rusak tidak boleh matiin seluruh UI.
     pcall(function()
         local AT = win:tab({ title = "Aim", icon = "solar:crosshair-bold-duotone" })
-
         local sA0 = AT:section("Aim")
         sA0:toggle({ title = "AIM ON", value = Aim.on, cb = function(v) Aim.set(v) end })
         sA0:dropdown({ title = "Mode", values = { "Silent", "Camera", "Mouse" }, value = Aim.mode, cb = function(v) Aim.modeSet(v) end })
-        sA0:paragraph("Mode", "Silent = kamera snap cuma pas nembak. Camera = ngikutin terus. Mouse = mousemoverel, aman buat kamera custom.")
+        sA0:paragraph("Mode", "Silent = kamera snap cuma pas nembak. Camera = ngikutin terus. Mouse = mousemoverel.")
 
         local sA1 = AT:section("Target")
         sA1:dropdown({ title = "Part", values = { "Head", "UpperTorso", "HumanoidRootPart" }, value = Aim.part, cb = function(v) Aim.part = v Aim.hbClear() end })
@@ -1236,18 +1272,6 @@ local function build(ad, backend, entry)
     local Tool = win:tab({ title = "Tools", icon = "solar:settings-bold-duotone" })
     local sDebug = Tool:section("Debug")
     sDebug:button({ title = "Dump Remote + Prompt", icon = "terminal", cb = util.dump })
-    sDebug:button({ title = "Copy Entri Game Ini", icon = "copy", cb = function()
-        local first
-        for _, d in ipairs(RS:GetDescendants()) do
-            if d:IsA("RemoteEvent") then first = d.Name break end
-        end
-        local s = "[" .. game.PlaceId .. "] = { name = \"" .. game.Name:gsub("\"", "") ..
-            "\", features = { { kind = \"prompt\", name = \"Auto Prompt\", match = \"\", interval = 0.4 }, " ..
-            "{ kind = \"remote\", name = \"Auto Remote\", remote = \"" .. (first or "GANTI") .. "\", interval = 0.4 } } },"
-        print("[SanHub] " .. s)
-        pcall(function() setclipboard(s) end)
-        util.notify("Entri", "Disalin ke clipboard")
-    end })
     sDebug:button({ title = "Server Hop", icon = "shuffle", cb = function()
         pcall(function()
             local d = Http:JSONDecode(game:HttpGet("https://games.roblox.com/v1/games/" .. game.PlaceId .. "/servers/Public?limit=100"))
@@ -1280,6 +1304,24 @@ local function build(ad, backend, entry)
     sGen:input({ title = "Key ESP", value = AI.key, placeholder = "ESP-XXXX-XXXX-XXXX", cb = function(v)
         AI.key = (v:gsub("%s", "")):upper()
     end })
+
+    local sProv = AIT:section("Provider")
+    sProv:paragraph("Provider", "Setelan disimpan per key di server. Gemini = bawaan, kosongkan key.")
+    local ProvList = { "gemini" }
+    pcall(function()
+        if AI.origin == "" then return end
+        local d = Http:JSONDecode(game:HttpGet(AI.origin .. "/api/providers"))
+        local o = {}
+        for _, p in ipairs(d.providers or {}) do o[#o + 1] = p.slug end
+        if #o > 0 then ProvList = o end
+    end)
+    sProv:dropdown({ title = "Provider", values = ProvList, value = AI.provider, cb = function(v) AI.provider = v end })
+    sProv:input({ title = "API key provider", value = AI.apiKey, placeholder = "kosongkan = pakai yang tersimpan", cb = function(v) AI.apiKey = v end })
+    sProv:input({ title = "Base URL (custom)", value = AI.baseUrl, placeholder = "https://host/v1", cb = function(v) AI.baseUrl = v end })
+    sProv:input({ title = "Model", value = AI.model, placeholder = "kosongkan = default provider", cb = function(v) AI.model = v end })
+    sProv:button({ title = "Muat setelan key", icon = "download", cb = function() AI.loadProv() end })
+    sProv:button({ title = "Simpan ke key", icon = "save", color = Color3.fromHex("#1d6b45"), cb = function() AI.saveProv() end })
+
     sGen:input({ title = "Mau bikin fitur apa", placeholder = "contoh: auto ambil coin terdekat", cb = function(v) AI.goal = v end })
     sGen:button({ title = "1. Scan Game", icon = "radar", cb = function() AI.scan() end })
 
@@ -1320,7 +1362,6 @@ local function main()
         local n = game.Name:lower()
         for h, id in pairs(Hints) do if n:find(h, 1, true) then entry = Games[id] break end end
     end
-
     if entry and entry.preset then
         for k, v in pairs(entry.preset) do Aim[k] = v end
     end
@@ -1333,6 +1374,7 @@ local function main()
         if entry and entry.preset then
             task.delay(1.5, function() pcall(Aim.set, true) end)
         end
+        task.delay(2, function() pcall(AI.loadProv) end)
         return
     end
 
