@@ -4,7 +4,7 @@
   "main": "src/worker.js",
   "compatibility_date": "2025-10-01",
   "assets": { "directory": "./public", "binding": "ASSETS" },
-  "kv_namespaces": [{ "binding": "KEYS", "id": "TEMPEL_ID_DARI_WRANGLER_KV_CREATE" }],
+  "kv_namespaces": [{ "binding": "KEYS", "id": "88bd8c964c824bf3a6d3a43efef7b083" }],
   "rules": [{ "type": "Text", "globs": ["**/*.lua"], "fallthrough": true }],
   "observability": { "enabled": true }
 }
