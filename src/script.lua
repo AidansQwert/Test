@@ -1,16 +1,15 @@
---[[ SanHub v3.0.1 | single file | Delta ]]
+--[[ SanHub v3.1.0 | single file | Delta ]]
 -- Universal (ESP/aim/movement/safety) jalan di SEMUA game.
--- Fitur per-game ada di tabel Games di bawah (kind: prompt / remote / tp / info).
+-- UI pakai CoreGui sendiri, nggak butuh lib luar.
 
 local loadstring = loadstring or load
-if not loadstring then warn("[SanHub] executor tanpa loadstring") return end
 
 if getgenv().__SANHUB_RUNNING and getgenv().__SANHUB and getgenv().__SANHUB.unload then
     pcall(getgenv().__SANHUB.unload)
 end
 getgenv().__SANHUB_RUNNING = true
 
-local VERSION = "3.0.1"
+local VERSION = "3.1.0"
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UIS = game:GetService("UserInputService")
@@ -18,15 +17,9 @@ local Lighting = game:GetService("Lighting")
 local TPS = game:GetService("TeleportService")
 local RS = game:GetService("ReplicatedStorage")
 local Http = game:GetService("HttpService")
+local Tween = game:GetService("TweenService")
 local LP = Players.LocalPlayer
 local Cam = workspace.CurrentCamera
-
-local GH = "https://raw.githubusercontent.com/ro0ti/Roblox-Scripting-UI/main/"
-local UI_SRC = {
-    { url = GH .. "Akiri%20Lib/Akiri%20Lib%20Source.lua", style = "akiri" },
-    { url = GH .. "Rayfield%20Lib/Rayfield%20Lib%20Source.lua", style = "rayfield" },
-    { url = "https://raw.githubusercontent.com/shlexware/Rayfield/main/source", style = "rayfield" },
-}
 
 local Games = {
     [4924922222] = { name = "Brookhaven", features = { { kind = "prompt", name = "Auto Interact", match = "", interval = 0.5 } } },
@@ -121,15 +114,12 @@ local Hints = {
     ["doors"] = 6516141723, ["bedwars"] = 6872265039, ["adopt me"] = 920587237,
 }
 
-local Rayfield, conns = nil, {}
+local Notify = function() end
+local conns = {}
 local function track(c) table.insert(conns, c) return c end
 
 local util = {}
-function util.http(u)
-    local ok, r = pcall(function() return game:HttpGet(u) end)
-    if ok and type(r) == "string" and #r > 80 then return r end
-end
-function util.notify(t, m) if Rayfield then pcall(function() Rayfield.notify(t, m) end) end end
+function util.notify(t, m) pcall(Notify, t, m) end
 function util.hrp() local c = LP.Character return c and c:FindFirstChild("HumanoidRootPart") end
 function util.tp(v) local h = util.hrp() if h then h.CFrame = CFrame.new(v) end end
 function util.findRemote(pat)
@@ -163,71 +153,308 @@ function util.dump()
     util.notify("Dump", n .. " remote dicetak")
 end
 
+local T = {
+    bg = Color3.fromRGB(14, 10, 20),
+    card = Color3.fromRGB(24, 17, 32),
+    line = Color3.fromRGB(62, 42, 82),
+    accent = Color3.fromRGB(195, 123, 229),
+    text = Color3.fromRGB(236, 231, 245),
+    muted = Color3.fromRGB(150, 140, 168),
+}
+
+local function mk(class, props, parent)
+    local o = Instance.new(class)
+    for k, v in pairs(props or {}) do pcall(function() o[k] = v end) end
+    if parent then o.Parent = parent end
+    return o
+end
+local function corner(p, r)
+    mk("UICorner", { CornerRadius = UDim.new(0, r or 8) }, p)
+end
+local function label(parent, txt, size, color)
+    return mk("TextLabel", {
+        Size = size, BackgroundTransparency = 1, Font = Enum.Font.GothamMedium,
+        TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left,
+        TextColor3 = color or T.text, Text = txt, RichText = false,
+    }, parent)
+end
+
 local UI = {}
-local function wrapRay(lib, t, s)
-    local W = lib:CreateWindow({ Name = t, LoadingTitle = t, LoadingSubtitle = s,
-        ConfigurationSaving = { Enabled = true, FolderName = "SanHub", FileName = "cfg" }, KeySystem = false })
-    local function P(T)
-        local o = {}
-        function o:section(n) return o, T:CreateSection(n) end
-        function o:toggle(c) T:CreateToggle({ Name = c.name, CurrentValue = c.default or false, Callback = c.cb }) end
-        function o:slider(c) T:CreateSlider({ Name = c.name, Range = { c.min, c.max }, Increment = c.inc or 1,
-            CurrentValue = c.default or c.min, Suffix = c.suffix or "", Callback = c.cb }) end
-        function o:button(c) T:CreateButton({ Name = c.name, Callback = c.cb }) end
-        function o:paragraph(a, b) T:CreateParagraph({ Title = a, Content = b }) end
-        function o:dropdown(c) T:CreateDropdown({ Name = c.name, Options = c.options, CurrentOption = c.default, Callback = c.cb }) end
-        return o
-    end
-    return { tab = function(n) return P(W:CreateTab(n, 4483362458)) end,
-        notify = function(a, b) lib:Notify(a, b, 4483362458) end,
-        destroy = function() pcall(function() lib:Destroy() end) end }
-end
-local function wrapAkiri(lib, t)
-    pcall(function() lib.CreateLoader(t, Vector2.new(300, 220)) end)
-    local W = lib.Window(t, Vector2.new(520, 540))
-    local function P(T)
-        local o, side = {}, "Left"
-        function o:section(n)
-            local sc = T:Section(n, side)
-            side = (side == "Left") and "Right" or "Left"
-            local s2 = {}
-            function s2:toggle(c) sc:Toggle({ Title = c.name, Toggled = c.default or false, Callback = c.cb }) end
-            function s2:slider(c) sc:Slider({ Title = c.name, Default = c.default or c.min, Decimals = 0,
-                Min = c.min, Max = c.max, Symbol = c.suffix or "", Callback = c.cb }) end
-            function s2:button(c) sc:Button({ Title = c.name, Callback = c.cb }) end
-            function s2:paragraph(a, b) sc:Label({ Title = a .. " - " .. b }) end
-            function s2:dropdown(c)
-                local i = 1
-                sc:Button({ Title = c.name .. ": " .. tostring(c.default or c.options[1]), Callback = function()
-                    i = i % #c.options + 1
-                    pcall(c.cb, c.options[i])
-                end })
-            end
-            return s2
+function UI.mount(title, sub)
+    local holder = (gethui and gethui()) or game:GetService("CoreGui")
+    local vp = Cam.ViewportSize
+    local W = math.clamp(vp.X - 50, 300, 540)
+    local H = math.clamp(vp.Y - 130, 280, 440)
+
+    local sg = mk("ScreenGui", {
+        Name = "SanHubUI", ResetOnSpawn = false, IgnoreGuiInset = true,
+        DisplayOrder = 999, ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+    }, holder)
+
+    local main = mk("Frame", {
+        Size = UDim2.fromOffset(W, H),
+        Position = UDim2.new(0.5, -W / 2, 0.5, -H / 2),
+        BackgroundColor3 = T.bg, BorderSizePixel = 0,
+    }, sg)
+    corner(main, 12)
+    mk("UIStroke", { Color = T.line, Thickness = 1 }, main)
+
+    local header = mk("Frame", {
+        Size = UDim2.new(1, 0, 0, 46), BackgroundColor3 = T.card, BorderSizePixel = 0,
+    }, main)
+    corner(header, 12)
+    mk("Frame", { Size = UDim2.new(1, 0, 0, 12), Position = UDim2.new(0, 0, 1, -12), BackgroundColor3 = T.card, BorderSizePixel = 0 }, header)
+    label(header, title, UDim2.new(1, -60, 0, 20), T.text).Position = UDim2.fromOffset(14, 8)
+    label(header, "v" .. VERSION .. " · " .. tostring(sub or ""), UDim2.new(1, -60, 0, 14), T.muted).Position = UDim2.fromOffset(14, 26)
+
+    local close = mk("TextButton", {
+        Size = UDim2.fromOffset(24, 24), Position = UDim2.new(1, -34, 0, 11),
+        BackgroundColor3 = T.card, Text = "×", Font = Enum.Font.GothamBold,
+        TextSize = 18, TextColor3 = T.muted, AutoButtonColor = false, BorderSizePixel = 0,
+    }, header)
+    corner(close, 6)
+
+    local tabCol = mk("Frame", {
+        Size = UDim2.new(0, 116, 1, -54), Position = UDim2.fromOffset(8, 48),
+        BackgroundTransparency = 1,
+    }, main)
+    mk("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, tabCol)
+
+    local content = mk("ScrollingFrame", {
+        Size = UDim2.new(1, -140, 1, -54), Position = UDim2.fromOffset(130, 48),
+        BackgroundColor3 = T.card, BorderSizePixel = 0, ScrollBarThickness = 3,
+        ScrollBarImageColor3 = T.accent, CanvasSize = UDim2.new(),
+        AutomaticCanvasSize = Enum.AutomaticSize.Y,
+    }, content and main or main)
+    corner(content, 10)
+
+    local pages, buttons = {}, {}
+    local function show(name)
+        for n, p in pairs(pages) do p.Visible = (n == name) end
+        for n, b in pairs(buttons) do
+            b.BackgroundColor3 = (n == name) and T.accent or T.card
+            b.TextColor3 = (n == name) and T.bg or T.muted
         end
-        return o
     end
-    return { tab = function(n) return P(W:Tab(n)) end,
-        notify = function(a, b) pcall(function() W:SendNotification(a, b, 4) end) end,
-        destroy = function() pcall(function() lib.SelfDestruct() end) end }
-end
-function UI.mount(t, s)
-    for _, src in ipairs(UI_SRC) do
-        local body = util.http(src.url)
-        if body then
-            local ok0, fn = pcall(loadstring, body)
-            if ok0 and fn then
-                local ok, lib = pcall(fn)
-                if ok and type(lib) == "table" then
-                    local ok2, app = pcall(function()
-                        if src.style == "akiri" then return wrapAkiri(lib, t) end
-                        return wrapRay(lib, t, s)
-                    end)
-                    if ok2 and app then return app end
+
+    local function makeTab(name)
+        local b = mk("TextButton", {
+            Size = UDim2.new(1, 0, 0, 28), BackgroundColor3 = T.card, Text = name,
+            Font = Enum.Font.GothamMedium, TextSize = 12, TextColor3 = T.muted,
+            AutoButtonColor = false, BorderSizePixel = 0,
+        }, tabCol)
+        corner(b, 7)
+        local page = mk("ScrollingFrame", {
+            Size = UDim2.new(1, -16, 1, -16), Position = UDim2.fromOffset(8, 8),
+            BackgroundTransparency = 1, ScrollBarThickness = 3,
+            ScrollBarImageColor3 = T.accent, CanvasSize = UDim2.new(),
+            AutomaticCanvasSize = Enum.AutomaticSize.Y, Visible = false,
+        }, content)
+        mk("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, page)
+        pages[name] = page
+        buttons[name] = b
+        b.MouseButton1Click:Connect(function() show(name) end)
+        return page
+    end
+
+    local order = 0
+    local function api(page)
+        local a = {}
+        local function row(h)
+            order += 1
+            return mk("Frame", {
+                Size = UDim2.new(1, 0, 0, h), BackgroundTransparency = 1,
+                LayoutOrder = order,
+            }, page)
+        end
+        function a:section(name)
+            order += 1
+            local h = label(page, string.upper(name), UDim2.new(1, 0, 0, 20), T.accent)
+            h.LayoutOrder = order
+            h.TextSize = 11
+            h.Font = Enum.Font.GothamBold
+            return a
+        end
+        function a:toggle(c)
+            local r = row(32)
+            label(r, c.name, UDim2.new(1, -54, 1, 0), T.text)
+            local sw = mk("TextButton", {
+                Size = UDim2.fromOffset(40, 20), Position = UDim2.new(1, -44, 0.5, -10),
+                BackgroundColor3 = T.line, Text = "", AutoButtonColor = false, BorderSizePixel = 0,
+            }, r)
+            corner(sw, 10)
+            local knob = mk("Frame", {
+                Size = UDim2.fromOffset(16, 16), Position = UDim2.fromOffset(2, 2),
+                BackgroundColor3 = T.text, BorderSizePixel = 0,
+            }, sw)
+            corner(knob, 8)
+            local on = c.default and true or false
+            local function paint()
+                sw.BackgroundColor3 = on and T.accent or T.line
+                knob.Position = UDim2.fromOffset(on and 22 or 2, 2)
+            end
+            paint()
+            sw.MouseButton1Click:Connect(function()
+                on = not on
+                paint()
+                if c.cb then pcall(c.cb, on) end
+            end)
+        end
+        function a:slider(c)
+            local r = row(42)
+            label(r, c.name, UDim2.new(1, -70, 0, 18), T.text)
+            local val = label(r, tostring(c.default or c.min) .. (c.suffix or ""), UDim2.new(0, 64, 0, 18), T.accent)
+            val.TextXAlignment = Enum.TextXAlignment.Right
+            val.Position = UDim2.new(1, -64, 0, 0)
+            local bar = mk("TextButton", {
+                Size = UDim2.new(1, 0, 0, 6), Position = UDim2.new(0, 0, 0, 26),
+                BackgroundColor3 = T.line, Text = "", AutoButtonColor = false, BorderSizePixel = 0,
+            }, r)
+            corner(bar, 3)
+            local fill = mk("Frame", {
+                Size = UDim2.fromScale(0, 1), BackgroundColor3 = T.accent, BorderSizePixel = 0,
+            }, bar)
+            corner(fill, 3)
+            local function apply(x)
+                local a = math.clamp((x - bar.AbsolutePosition.X) / math.max(bar.AbsoluteSize.X, 1), 0, 1)
+                local v = c.min + (c.max - c.min) * a
+                local inc = c.inc or 1
+                v = math.clamp(math.floor(v / inc + 0.5) * inc, c.min, c.max)
+                fill.Size = UDim2.fromScale((v - c.min) / math.max(c.max - c.min, 1e-6), 1)
+                val.Text = tostring(v) .. (c.suffix or "")
+                if c.cb then pcall(c.cb, v) end
+            end
+            fill.Size = UDim2.fromScale((c.default or c.min) == c.min and 0 or ((c.default or c.min) - c.min) / math.max(c.max - c.min, 1e-6), 1)
+            bar.InputBegan:Connect(function(i)
+                if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+                    apply(i.Position.X)
                 end
-            end
+            end)
+            bar.InputChanged:Connect(function(i)
+                if i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch then
+                    if UIS:IsMouseButtonPressed(Enum.UserInputType.MouseButton1) or i.UserInputType == Enum.UserInputType.Touch then
+                        apply(i.Position.X)
+                    end
+                end
+            end)
         end
+        function a:button(c)
+            local r = row(30)
+            local b = mk("TextButton", {
+                Size = UDim2.new(1, 0, 1, 0), BackgroundColor3 = T.line, Text = c.name,
+                Font = Enum.Font.GothamMedium, TextSize = 12, TextColor3 = T.text,
+                AutoButtonColor = false, BorderSizePixel = 0,
+            }, r)
+            corner(b, 7)
+            b.MouseButton1Click:Connect(function()
+                if c.cb then pcall(c.cb) end
+            end)
+        end
+        function a:paragraph(t, txt)
+            local r = row(30)
+            label(r, t, UDim2.new(1, 0, 0, 14), T.text).TextSize = 11
+            label(r, txt, UDim2.new(1, 0, 0, 14), T.muted).Position = UDim2.fromOffset(0, 15).Y and UDim2.fromOffset(0, 15) or UDim2.fromOffset(0, 15)
+            local sub2 = r:FindFirstChildOfClass("TextLabel")
+            if sub2 then sub2.TextSize = 11 end
+        end
+        function a:dropdown(c)
+            local r = row(30)
+            label(r, c.name, UDim2.new(0.5, -4, 1, 0), T.text)
+            local i = 1
+            local b = mk("TextButton", {
+                Size = UDim2.new(0.5, 0, 1, 0), Position = UDim2.new(0.5, 0, 0, 0),
+                BackgroundColor3 = T.line, Text = tostring(c.default or c.options[1]),
+                Font = Enum.Font.GothamMedium, TextSize = 12, TextColor3 = T.accent,
+                AutoButtonColor = false, BorderSizePixel = 0,
+            }, r)
+            corner(b, 7)
+            b.MouseButton1Click:Connect(function()
+                i = i % #c.options + 1
+                b.Text = c.options[i]
+                if c.cb then pcall(c.cb, c.options[i]) end
+            end)
+        end
+        return a
     end
+
+    local app = {}
+    function app.tab(name) return api(makeTab(name)) end
+
+    -- drag
+    local drag, dStart, sPos
+    header.InputBegan:Connect(function(i)
+        if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+            drag, dStart, sPos = true, i.Position, main.Position
+        end
+    end)
+    track(UIS.InputChanged:Connect(function(i)
+        if not drag then return end
+        if i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch then
+            local d = i.Position - dStart
+            main.Position = UDim2.new(sPos.X.Scale, sPos.X.Offset + d.X, sPos.Y.Scale, sPos.Y.Offset + d.Y)
+        end
+    end))
+    track(UIS.InputEnded:Connect(function(i)
+        if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+            drag = false
+        end
+    end))
+
+    -- toast
+    local toastBox = mk("Frame", {
+        Size = UDim2.fromOffset(240, 44), Position = UDim2.new(0.5, -120, 1, -60),
+        BackgroundColor3 = T.card, BorderSizePixel = 0, Visible = false,
+    }, sg)
+    corner(toastBox, 10)
+    mk("UIStroke", { Color = T.line, Thickness = 1 }, toastBox)
+    local toastTitle = label(toastBox, "", UDim2.new(1, -16, 0, 16), T.accent)
+    toastTitle.Position = UDim2.fromOffset(10, 6)
+    toastTitle.Font = Enum.Font.GothamBold
+    toastTitle.TextSize = 12
+    local toastMsg = label(toastBox, "", UDim2.new(1, -16, 0, 16), T.text)
+    toastMsg.Position = UDim2.fromOffset(10, 22)
+    toastMsg.TextSize = 11
+    toastMsg.TextWrapped = true
+
+    Notify = function(t, m)
+        toastTitle.Text = tostring(t)
+        toastMsg.Text = tostring(m)
+        toastBox.Visible = true
+        toastBox.BackgroundTransparency = 0
+        task.delay(3, function()
+            if toastBox and toastBox.Parent then toastBox.Visible = false end
+        end)
+    end
+
+    -- hide / show
+    local visible = true
+    local function setVis(v)
+        visible = v
+        main.Visible = v
+    end
+    close.MouseButton1Click:Connect(function() setVis(false) end)
+    local open = mk("TextButton", {
+        Size = UDim2.fromOffset(38, 38), Position = UDim2.new(1, -50, 1, -50),
+        BackgroundColor3 = T.accent, Text = "S", Font = Enum.Font.GothamBold,
+        TextSize = 15, TextColor3 = T.bg, AutoButtonColor = false, BorderSizePixel = 0,
+        Visible = false,
+    }, sg)
+    corner(open, 19)
+    open.MouseButton1Click:Connect(function() setVis(true) end)
+    track(UIS.InputBegan:Connect(function(i, g)
+        if g then return end
+        if i.KeyCode == Enum.KeyCode.RightShift then
+            setVis(not visible)
+            open.Visible = not visible
+        end
+    end))
+    close.MouseButton1Click:Connect(function() open.Visible = true end)
+
+    function app.destroy()
+        pcall(function() sg:Destroy() end)
+    end
+
+    return app
 end
 
 local ESP = { on = false, hl = true, tag = true, box = false, team = false, maxd = 2500,
@@ -505,9 +732,8 @@ local function main()
         local n = game.Name:lower()
         for h, id in pairs(Hints) do if n:find(h, 1, true) then entry = Games[id] break end end
     end
-    local app = UI.mount(entry and ("SanHub | " .. entry.name) or "SanHub v" .. VERSION, "v" .. VERSION)
-    if not app then return warn("[SanHub] semua sumber UI gagal") end
-    Rayfield = app
+
+    local app = UI.mount(entry and ("SanHub | " .. entry.name) or "SanHub", VERSION)
 
     local Uni = app.tab("Universal")
     local v1 = Uni:section("Visual")
@@ -540,8 +766,8 @@ local function main()
     v3:toggle({ name = "Infinite Jump", cb = function(v) MV.infjump = v end })
     v3:toggle({ name = "Noclip", cb = function(v) MV.noclip = v end })
 
-    local T = app.tab("Tools")
-    local t1 = T:section("Debug")
+    local Tools = app.tab("Tools")
+    local t1 = Tools:section("Debug")
     t1:button({ name = "Dump Remote + Prompt", cb = util.dump })
     t1:button({ name = "Copy Entri Game Ini", cb = function()
         local first
@@ -564,7 +790,7 @@ local function main()
             TPS:Teleport(game.PlaceId, LP)
         end)
     end })
-    local t2 = T:section("Safety")
+    local t2 = Tools:section("Safety")
     t2:toggle({ name = "Auto Rejoin", default = true, cb = function(v) SF.rejoin = v end })
     t2:button({ name = "Rejoin Sekarang", cb = function() SF.rejoinNow(0) end })
     t2:button({ name = "Unload", cb = function() getgenv().__SANHUB.unload() end })
@@ -584,7 +810,7 @@ local function main()
         app.tab("Game"):paragraph("Game belum terdaftar", "PlaceId " .. game.PlaceId .. " - pakai tab Universal/Tools, atau tempel entri hasil Copy")
     end
 
-    util.notify("SanHub", "v" .. VERSION .. " siap")
+    util.notify("SanHub", "v" .. VERSION .. " siap · RightShift buka/tutup")
 end
 
 local function unload()
@@ -598,7 +824,11 @@ local function unload()
     print("[SanHub] unloaded")
 end
 
+local Rayfield = nil
 getgenv().__SANHUB = { util = util, unload = unload, version = VERSION }
 
-local ok, err = pcall(main)
+local ok, err = pcall(function()
+    Rayfield = nil
+    main()
+end)
 if not ok then warn("[SanHub] fatal: " .. tostring(err)) unload() end
