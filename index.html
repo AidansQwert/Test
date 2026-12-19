@@ -1,292 +1,330 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Nebula — One Loader, Every Game</title>
-<meta name="description" content="Press once, get a key. The script detects your game and opens the matching module.">
-<meta name="theme-color" content="#07080d">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@600&display=swap" rel="stylesheet">
+<meta name="description" content="One press, 17 games, v6.2. Grab a 24h HWID-bound key and one loader for every supported Roblox game.">
 <style>
-:root{--bg:#07080d;--ink:#f4f6fa;--mu:#858b9e;--line:rgba(255,255,255,.1);--pane:rgba(255,255,255,.035);
---acid:#c9ff57;--acid2:#7de84f;--serif:'Instrument Serif',Georgia,serif;--mono:'JetBrains Mono',monospace;--bad:#ff6b81;--warn:#ffc857}
-html[data-theme="light"]{--bg:#f7f8fc;--ink:#0b0d16;--mu:#5b6276;--line:rgba(10,12,24,.13);--pane:rgba(255,255,255,.85);--acid:#5aa300;--acid2:#488800}
-*{margin:0;box-sizing:border-box}
-body{background:var(--bg);color:var(--ink);font-family:Inter,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
-a{text-decoration:none;color:inherit}
-.aur{position:fixed;inset:-25% -15% auto;height:65vh;filter:blur(80px);opacity:.5;pointer-events:none;z-index:0}
-.aur i{position:absolute;border-radius:50%}
-.x1{width:46vw;height:46vw;background:#6d4bff;top:-10%;left:2%;animation:d 17s ease-in-out infinite}
-.x2{width:34vw;height:34vw;background:#c9ff57;right:0;top:4%;opacity:.45;animation:d 21s ease-in-out infinite reverse}
-@keyframes d{50%{transform:translate3d(5%,7%,0) scale(1.2)}}
-.grain{position:fixed;inset:0;z-index:1;opacity:.045;pointer-events:none;
-background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='150' height='150' filter='url(%23n)'/%3E%3C/svg%3E")}
-.w{position:relative;z-index:2;max-width:1080px;margin:0 auto;padding:0 20px}
-header{position:sticky;top:0;z-index:50;backdrop-filter:blur(18px);background:color-mix(in srgb,var(--bg) 78%,transparent);border-bottom:1px solid var(--line)}
-.bar{display:flex;align-items:center;justify-content:space-between;height:62px;max-width:1080px;margin:0 auto;padding:0 20px}
-.logo{display:flex;align-items:center;gap:9px;font-family:'Space Grotesk';font-weight:700;font-size:15px;letter-spacing:-.02em}
-.mk{width:25px;height:25px;border-radius:8px;display:grid;place-items:center;background:linear-gradient(140deg,var(--acid),var(--acid2));color:#08110a;font-size:12px;font-weight:700;box-shadow:0 0 20px rgba(201,255,87,.4)}
-.nav{display:flex;gap:4px;font-size:12.5px;color:var(--mu);align-items:center}
-.nav a{padding:7px 11px;border-radius:8px;transition:.15s}
-.nav a:hover{color:var(--ink);background:rgba(255,255,255,.06)}
-.nav a.on{background:var(--acid);color:#0a1105;font-weight:600}
-.tg{width:31px;height:31px;border-radius:8px;border:1px solid var(--line);background:none;color:var(--ink);cursor:pointer}
-.hero{display:grid;gap:40px;padding:56px 0 30px}
-.eb{display:inline-flex;align-items:center;gap:8px;font-size:10.5px;letter-spacing:.15em;text-transform:uppercase;color:#d9ffab;
-border:1px solid rgba(201,255,87,.28);background:rgba(201,255,87,.07);padding:6px 12px;border-radius:99px;margin-bottom:22px}
-html[data-theme="light"] .eb{color:#3d7300}
-.dt{width:5px;height:5px;border-radius:50%;background:var(--acid);animation:p 2s infinite}
-@keyframes p{70%{box-shadow:0 0 0 7px rgba(201,255,87,0)}}
-h1{font-family:'Space Grotesk';font-size:clamp(36px,7.6vw,64px);line-height:.92;letter-spacing:-.05em;font-weight:700}
-h1 i{font-family:var(--serif);font-style:italic;font-weight:400;background:linear-gradient(100deg,var(--acid),#8ff0d0);-webkit-background-clip:text;background-clip:text;color:transparent}
-.hero p{color:var(--mu);font-size:14.5px;line-height:1.65;margin-top:20px;max-width:42ch}
-.cta{display:flex;gap:9px;margin-top:26px;flex-wrap:wrap}
-.b{font:inherit;font-size:13.5px;font-weight:600;border-radius:10px;padding:12px 20px;border:1px solid transparent;cursor:pointer;transition:.16s;display:inline-flex;align-items:center;justify-content:center;gap:8px}
-.bm{background:linear-gradient(180deg,#d8ff7d,var(--acid2));color:#0a1105;box-shadow:0 8px 28px -10px rgba(201,255,87,.8)}
-.bm:hover{transform:translateY(-1px)}
-.bo{background:rgba(255,255,255,.045);border-color:var(--line);color:var(--ink)}
-.bo:hover{border-color:rgba(255,255,255,.3)}
-.bm:disabled{opacity:.35;box-shadow:none;transform:none;cursor:not-allowed}
-.lw{border:1px solid var(--line);border-radius:18px;background:linear-gradient(165deg,rgba(255,255,255,.08),rgba(255,255,255,.015));
-padding:18px;box-shadow:0 40px 80px -40px #000,inset 0 1px 0 rgba(255,255,255,.1)}
-.lw-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--mu)}
-.lw-h b{color:var(--acid);display:flex;align-items:center;gap:5px}
-.lw-big{font-family:'Space Grotesk';font-size:19px;letter-spacing:-.03em;margin-bottom:6px}
-.lw-sub{font-size:11.5px;color:var(--mu);line-height:1.55;margin-bottom:14px}
-.banner{margin-top:12px;font-size:11.5px;line-height:1.5;padding:9px 11px;border-radius:9px;display:none}
-.banner.show{display:block}
-.banner.err{background:rgba(255,107,129,.1);border:1px solid rgba(255,107,129,.4);color:#ffb3bd}
-.banner.warn{background:rgba(255,200,87,.1);border:1px solid rgba(255,200,87,.4);color:#ffdd9a}
-.strip{display:flex;gap:8px;margin-top:34px;flex-wrap:wrap;align-items:center}
-.strip small{font-size:10.5px;color:var(--mu);letter-spacing:.1em;text-transform:uppercase;margin-right:4px}
-.lg{width:34px;height:34px;border-radius:9px;overflow:hidden;border:1px solid var(--line);background:#101219;display:grid;place-items:center;font-size:15px;flex:0 0 34px}
-.lg img{width:100%;height:100%;object-fit:cover;display:block}
-.lg img+span{display:none}
-.lg.more{font-size:10px;color:var(--mu);font-family:'Space Grotesk'}
-section{padding:56px 0;border-top:1px solid var(--line)}
-.num{font-family:var(--mono);font-size:10.5px;color:var(--acid);letter-spacing:.14em;margin-bottom:11px}
-h2{font-family:'Space Grotesk';font-size:clamp(23px,4.6vw,33px);letter-spacing:-.04em;line-height:1.08}
-h2 i{font-family:var(--serif);font-style:italic;font-weight:400;color:var(--mu)}
-.sb{color:var(--mu);font-size:13.5px;margin-top:10px;max-width:56ch;line-height:1.6}
-.tools{display:flex;gap:8px;margin:20px 0 14px;flex-wrap:wrap}
-.sr{flex:1;min-width:180px;position:relative}
-.sr input{width:100%;padding:11px 13px 11px 34px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--ink);font:inherit;font-size:13px}
-.sr input:focus{outline:none;border-color:rgba(201,255,87,.5)}
-.sr svg{position:absolute;left:11px;top:11px;opacity:.45}
-.chip{font-size:11.5px;padding:9px 13px;border-radius:9px;border:1px solid var(--line);background:transparent;color:var(--mu);cursor:pointer;font-family:inherit}
-.chip.on{background:var(--acid);color:#0a1105;border-color:var(--acid);font-weight:600}
-.gr{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(232px,1fr))}
-.g{border:1px solid var(--line);border-radius:14px;padding:13px;background:var(--pane);transition:.18s;position:relative;overflow:hidden}
-.g:hover{border-color:rgba(201,255,87,.45);transform:translateY(-2px);background:rgba(201,255,87,.05)}
-.g.hide{display:none}
-.gt{display:flex;gap:10px;align-items:center;margin-bottom:10px}
-.gl{width:42px;height:42px;border-radius:11px;overflow:hidden;background:#12141c;border:1px solid var(--line);display:grid;place-items:center;font-size:18px;flex:0 0 42px}
-.gl img{width:100%;height:100%;object-fit:cover}
-.gl img+span{display:none}
-.g h3{font-size:12.8px;font-weight:600}
-.g small{font-size:10.5px;color:var(--mu);display:block;margin-top:2px}
-.tt{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:10px}
-.t{font-size:9.5px;padding:2px 6px;border-radius:4px;background:rgba(109,75,255,.18);color:#c4b4ff;border:1px solid rgba(109,75,255,.26)}
-.fx{font-size:10.5px;color:var(--mu);line-height:1.5;margin-bottom:11px;min-height:30px}
-.g .b{width:100%;padding:9px;font-size:11.5px}
-.fav{position:absolute;top:9px;right:9px;z-index:2;width:23px;height:23px;border-radius:6px;border:1px solid var(--line);
-background:rgba(0,0,0,.45);color:var(--mu);cursor:pointer;font-size:11px;display:grid;place-items:center}
-.fav.on{color:#0a1105;background:var(--acid);border-color:var(--acid)}
-.st{display:flex;align-items:center;gap:6px;font-size:9.5px;color:var(--mu);margin-bottom:9px}
-.sd{width:5px;height:5px;border-radius:50%;background:#5ce08a;box-shadow:0 0 7px #5ce08a}
-.steps3{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));margin-top:20px}
-.s3{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--pane)}
-.s3 b{font-family:var(--mono);font-size:11px;color:var(--acid);display:block;margin-bottom:9px}
-.s3 h4{font-size:12.5px;margin-bottom:6px}
-.s3 p{font-size:11.5px;color:var(--mu);line-height:1.55}
-.code{border:1px solid var(--line);border-radius:12px;background:rgba(0,0,0,.45);padding:14px;margin-top:16px;position:relative;overflow:auto}
-.code pre{font-family:var(--mono);font-size:11.5px;color:#c9e6a8;line-height:1.7;white-space:pre}
-.code .b{position:absolute;top:9px;right:9px;padding:6px 11px;font-size:10.5px}
-.tl{display:grid;gap:2px;margin-top:20px}
-.tl-r{display:flex;gap:14px;padding:14px 0;border-bottom:1px solid var(--line)}
-.tl-r:last-child{border:0}
-.vp{font-family:var(--mono);font-size:10.5px;color:var(--acid);border:1px solid rgba(201,255,87,.3);background:rgba(201,255,87,.07);padding:3px 8px;border-radius:5px;height:fit-content;white-space:nowrap}
-.tl-r h4{font-size:12.5px;margin-bottom:4px}
-.tl-r p{font-size:11.5px;color:var(--mu);line-height:1.55}
-.svc{border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-top:20px}
-.sv{display:flex;justify-content:space-between;align-items:center;padding:13px 15px;border-bottom:1px solid var(--line);font-size:12.5px}
-.sv:last-child{border:0}
-.sv b{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;display:flex;align-items:center;gap:6px;color:var(--mu)}
-.sv b::before{content:'';width:5px;height:5px;border-radius:50%;background:currentColor}
-.sv b.ok{color:#5ce08a}.sv b.warn{color:var(--warn)}.sv b.bad{color:var(--bad)}
-.sv small{color:var(--mu);font-size:10.5px}
-.ft{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));margin-top:20px}
-.fc{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--pane)}
-.fc em{font-style:normal;font-size:17px;display:block;margin-bottom:10px}
-.fc h4{font-size:12.5px;margin-bottom:6px}
-.fc p{font-size:11.5px;color:var(--mu);line-height:1.55}
-details{border-bottom:1px solid var(--line);padding:15px 0}
-summary{cursor:pointer;font-size:13px;font-weight:600;list-style:none;display:flex;justify-content:space-between}
-summary::-webkit-details-marker{display:none}
-summary::after{content:'+';color:var(--acid)}
-details[open] summary::after{content:'–'}
-details p{font-size:12px;color:var(--mu);line-height:1.65;margin-top:9px;max-width:58ch}
-footer{border-top:1px solid var(--line);padding:28px 0 70px;font-size:11.5px;color:#5e6579;line-height:1.9}
-footer b{color:var(--ink)}
-.keycard{border:1px solid rgba(201,255,87,.35);border-radius:14px;padding:14px;margin-top:14px;background:linear-gradient(165deg,rgba(201,255,87,.1),transparent)}
-.keycard.hide{display:none}
-.kr{display:flex;justify-content:space-between;font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--mu);margin-bottom:10px}
-.kr b{color:var(--acid);font-family:var(--mono)}
-code.k{display:block;font-family:var(--mono);font-size:15px;letter-spacing:.14em;background:rgba(0,0,0,.5);border:1px solid var(--line);border-radius:9px;padding:12px;text-align:center;color:#d9ff9e;overflow:hidden;white-space:nowrap}
-.toast{position:fixed;left:50%;bottom:84px;transform:translate(-50%,150%);background:#12141f;border:1px solid var(--line);color:#fff;
-padding:11px 18px;border-radius:11px;font-size:12.5px;transition:.28s;z-index:99;max-width:90vw}
-.toast.show{transform:translate(-50%,0)}
-.toast.bad{border-color:rgba(255,107,129,.55)}
-.dock{position:fixed;left:50%;bottom:14px;transform:translate(-50%,150%);width:calc(100% - 32px);max-width:520px;
-background:rgba(12,14,22,.94);backdrop-filter:blur(14px);border:1px solid rgba(201,255,87,.32);border-radius:13px;
-padding:10px;display:flex;gap:9px;align-items:center;z-index:98;transition:.3s}
-.dock.show{transform:translate(-50%,0)}
-.dock code{flex:1;font-family:var(--mono);font-size:12px;letter-spacing:.1em;color:#d9ff9e;overflow:hidden;white-space:nowrap}
-.modal{position:fixed;inset:0;background:rgba(3,4,9,.82);display:none;place-items:center;padding:16px;z-index:100}
-.modal.show{display:grid}
-.modal .p{width:100%;max-width:430px;border:1px solid var(--line);border-radius:16px;padding:18px;background:var(--bg);max-height:90vh;overflow:auto}
-input,textarea{width:100%;padding:11px;border-radius:9px;border:1px solid var(--line);background:rgba(0,0,0,.4);color:var(--ink);font:inherit;font-size:13px;margin-bottom:8px}
-textarea{min-height:90px;font-family:var(--mono)}
-.rev{opacity:0;transform:translateY(14px);transition:.5s}
-.rev.in{opacity:1;transform:none}
-@media(min-width:660px){.hero{grid-template-columns:1.15fr .85fr;align-items:start;padding:74px 0 40px}}
+:root{
+  --bg:#0a0b0d; --bg2:#101215; --card:#14171b; --line:#22262c; --txt:#e9edf2; --dim:#8b949f;
+  --accent:#c9ff57; --accent2:#9be02f; --ok:#4ade80; --warn:#fbbf24; --bad:#f87171;
+  --radius:14px; --max:1080px;
+}
+html[data-theme="light"]{
+  --bg:#f6f7f4; --bg2:#fff; --card:#fff; --line:#e2e5e0; --txt:#14171a; --dim:#5f6773;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--txt); font:15px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+a{color:inherit}
+.wrap{max:var(--max);margin:0 auto;padding:0 20px}
+h1,h2,h3{line-height:1.15;letter-spacing:-.02em;margin:0}
+h1{font-size:clamp(34px,6vw,58px);font-weight:800}
+h2{font-size:clamp(24px,4vw,36px);font-weight:750}
+h3{font-size:17px;font-weight:700}
+p{margin:0}
+em{font-style:normal;color:var(--accent)}
+.dim{color:var(--dim)}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+
+header{
+  position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--bg) 88%,transparent);
+  backdrop-filter:blur(12px);border-bottom:1px solid var(--line);
+}
+.bar{display:flex;align-items:center;gap:14px;height:60px}
+.brand{display:flex;align-items:center;gap:9px;font-weight:800;letter-spacing:-.01em}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 12px var(--accent)}
+nav{margin-left:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+nav a{font-size:13px;color:var(--dim);text-decoration:none;padding:7px 11px;border-radius:9px}
+nav a:hover{color:var(--txt);background:var(--card)}
+.iconbtn{
+  border:1px solid var(--line);background:var(--card);color:var(--txt);border-radius:9px;
+  width:34px;height:34px;display:grid;place-items:center;cursor:pointer;font-size:14px;
+}
+
+section{padding:64px 0;border-bottom:1px solid var(--line)}
+.eyebrow{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim);margin-bottom:14px}
+.hero{padding:72px 0 56px}
+.hero-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:44px;align-items:start}
+@media(max-width:860px){.hero-grid{grid-template-columns:1fr;gap:30px}}
+.pill{
+  display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:600;
+  border:1px solid var(--line);background:var(--card);border-radius:999px;padding:5px 12px;margin-bottom:18px;
+}
+.pill b{color:var(--accent)}
+.lede{color:var(--dim);font-size:17px;max-width:46ch;margin-top:16px}
+.actions{display:flex;gap:10px;margin-top:26px;flex-wrap:wrap}
+.btn{
+  border:0;border-radius:11px;padding:12px 20px;font-weight:700;font-size:14px;cursor:pointer;
+  background:var(--accent);color:#0a0b0d;transition:.15s;
+}
+.btn:hover{background:var(--accent2)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.ghost{background:transparent;color:var(--txt);border:1px solid var(--line)}
+.btn.ghost:hover{background:var(--card)}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:22px}
+.keycard{position:sticky;top:78px}
+.keycard h3{margin-bottom:4px}
+.keybox{
+  margin-top:16px;border:1px dashed var(--line);border-radius:11px;padding:16px;text-align:center;
+  font-family:ui-monospace,monospace;font-size:17px;letter-spacing:.09em;word-break:break-all;background:var(--bg2);
+}
+.timer{margin-top:12px;font-size:13px;color:var(--dim);text-align:center}
+.timer b{color:var(--accent)}
+.banner{
+  margin-top:14px;font-size:13px;border-radius:10px;padding:10px 12px;display:none;
+  border:1px solid var(--line);background:var(--bg2);color:var(--warn);
+}
+.banner.on{display:block}
+.ta{
+  width:100%;margin-top:14px;min-height:74px;resize:vertical;background:var(--bg2);color:var(--txt);
+  border:1px solid var(--line);border-radius:10px;padding:11px;font-family:ui-monospace,monospace;font-size:12px;
+}
+.row{display:flex;gap:9px;margin-top:10px}
+.row .btn{flex:1}
+
+.strip{display:flex;gap:16px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--dim)}
+.thumbs{display:flex;gap:6px}
+.thumbs img{width:26px;height:26px;border-radius:7px;object-fit:cover;background:var(--bg2);border:1px solid var(--line)}
+
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin:22px 0}
+.search{
+  flex:1;min-width:200px;background:var(--card);border:1px solid var(--line);border-radius:10px;
+  padding:11px 13px;color:var(--txt);font-size:14px;
+}
+.chips{display:flex;gap:7px;flex-wrap:wrap}
+.chip{
+  border:1px solid var(--line);background:var(--card);color:var(--dim);border-radius:999px;
+  padding:7px 13px;font-size:12px;cursor:pointer;font-weight:600;
+}
+.chip.on{background:var(--accent);color:#0a0b0d;border-color:var(--accent)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(238px,1fr));gap:13px}
+.gcard{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;
+  display:flex;flex-direction:column;gap:9px;
+}
+.gcard:hover{border-color:color-mix(in srgb,var(--accent) 40%,var(--line))}
+.gtop{display:flex;align-items:center;gap:10px}
+.gicon{
+  width:40px;height:40px;border-radius:10px;background:var(--bg2);border:1px solid var(--line);
+  display:grid;place-items:center;font-size:19px;overflow:hidden;flex:0 0 auto;
+}
+.gicon img{width:100%;height:100%;object-fit:cover}
+.gicon img+span{display:none}
+.gname{font-weight:700;font-size:14px}
+.gdesc{font-size:12px;color:var(--dim)}
+.tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:auto}
+.tag{font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:var(--dim);border:1px solid var(--line);border-radius:6px;padding:3px 7px}
+.fav{margin-left:auto;background:none;border:0;color:var(--dim);cursor:pointer;font-size:15px}
+.fav.on{color:var(--accent)}
+.status{font-size:10px;color:var(--ok);text-transform:uppercase;letter-spacing:.08em;font-weight:700}
+
+.steps{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:26px}
+@media(max-width:760px){.steps{grid-template-columns:1fr}}
+.step{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px}
+.step span{font-size:11px;letter-spacing:.14em;color:var(--accent);font-weight:800}
+pre{
+  background:var(--bg2);border:1px solid var(--line);border-radius:11px;padding:14px;overflow:auto;
+  font-size:12px;margin-top:18px;
+}
+
+.board{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:11px;margin-top:22px}
+.row-item{border:1px solid var(--line);border-radius:11px;padding:13px;background:var(--card);font-size:13px}
+.row-item b{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--dim);margin-bottom:6px}
+.state{font-weight:700;font-size:12px}
+.state.ok{color:var(--ok)} .state.warn{color:var(--warn)} .state.bad{color:var(--bad)}
+
+.feat{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:13px;margin-top:26px}
+.feat div{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+.feat i{font-size:19px;font-style:normal;display:block;margin-bottom:9px}
+.feat p{font-size:13px;color:var(--dim);margin-top:6px}
+
+details{border:1px solid var(--line);border-radius:11px;padding:14px 16px;background:var(--card);margin-top:9px}
+details summary{cursor:pointer;font-weight:650;font-size:14px}
+details p{margin-top:10px;font-size:13px;color:var(--dim)}
+
+footer{padding:34px 0;font-size:12px;color:var(--dim);display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;place-items:center;z-index:60;padding:18px}
+.modal.on{display:grid}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;width:100%;max-width:430px}
+.panel input{width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:9px;padding:10px;color:var(--txt);font-size:13px}
+.panel .out{margin-top:12px;font-family:ui-monospace,monospace;font-size:11px;white-space:pre-wrap;max-height:150px;overflow:auto;color:var(--dim)}
+.toast{
+  position:fixed;bottom:18px;left:50%;transform:translateX(-50%) translateY(20px);opacity:0;
+  background:var(--accent);color:#0a0b0d;font-weight:700;font-size:13px;padding:10px 18px;border-radius:999px;
+  transition:.22s;z-index:70;pointer-events:none;
+}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
 </style>
 </head>
 <body>
-<div class="aur"><i class="x1"></i><i class="x2"></i></div><div class="grain"></div>
 
-<header><div class="bar">
-  <div class="logo"><span class="mk">N</span>NEBULA</div>
-  <nav class="nav">
-    <a class="on" href="#key">Get Key</a><a href="#hub">Scripts</a><a href="#status">Status</a>
-    <a href="https://discord.gg/askvenice" target="_blank" rel="noopener">Discord</a>
-    <button class="tg" id="theme" aria-label="Toggle theme">◐</button>
-  </nav>
-</div></header>
-
-<div class="w">
-  <div class="hero">
-    <div>
-      <div class="eb"><span class="dt"></span>One press · <span id="gc">17</span> games · v<span id="ver">6.0</span></div>
-      <h1>One press.<br>The script knows<br><i>your game.</i></h1>
-      <p>No checkpoints, no timers. Press once, the key appears, copy the loader, done.</p>
-      <div class="cta"><a class="b bm" href="#key">Get a Key</a><a class="b bo" href="#hub">Browse Scripts</a></div>
-      <div class="strip"><small>Supported</small><span id="strip"></span></div>
-    </div>
-    <div class="lw" id="key">
-      <div class="lw-h"><span>Instant key</span><b><span class="dt"></span>Live</b></div>
-      <div class="lw-big">Grab your key</div>
-      <p class="lw-sub">Valid 24 hours, bound to this device on first use.</p>
-      <button class="b bm" style="width:100%" id="getKey">Get Key</button>
-      <div class="banner" id="banner"></div>
-    </div>
+<header>
+  <div class="wrap bar">
+    <div class="brand"><span class="dot"></span>Nebula</div>
+    <nav>
+      <a href="#key">Key</a>
+      <a href="#hub">Scripts</a>
+      <a href="#how">How</a>
+      <a href="#status">Status</a>
+      <a href="#faq">FAQ</a>
+      <button class="iconbtn" id="theme" title="Theme">◐</button>
+    </nav>
   </div>
+</header>
 
-  <div class="keycard hide" id="keycard">
-    <div class="kr"><span style="color:#9dff5c">● Key active</span><b id="cd">--:--:--</b></div>
-    <code class="k" id="keyVal">····-····-····-····</code>
-    <div style="display:flex;gap:8px;margin-top:10px">
-      <button class="b bm" style="flex:1;font-size:12px;padding:10px" id="copyLoader">Copy Loader</button>
-      <button class="b bo" style="font-size:12px;padding:10px 14px" id="copyKey">Copy Key</button>
+<main>
+<div class="wrap hero">
+  <div class="hero-grid">
+    <div>
+      <div class="pill">One press · <b id="ver">17</b> games · <span class="dim">v6.2</span></div>
+      <h1>One press.<br>The script knows <em>your game.</em></h1>
+      <p class="lede">No checkpoints, no timers. Press once, the key appears, copy the loader, done.</p>
+      <div class="actions">
+        <a class="btn" href="#key">Get a Key</a>
+        <a class="btn ghost" href="#hub">Browse Scripts</a>
+      </div>
+      <div class="strip" style="margin-top:34px">
+        Supported
+        <div class="thumbs" id="thumbs"></div>
+        <span class="dim">+11</span>
+      </div>
+      <div class="strip" style="margin-top:14px">
+        <span>Instant key <b style="color:var(--accent)">Live</b></span>
+      </div>
+    </div>
+
+    <div class="card keycard" id="key">
+      <h3>Grab your key</h3>
+      <p class="dim" style="font-size:13px">Valid 24 hours, bound to this device on first use.</p>
+      <div class="keybox" id="keyOut">····-····-····-····</div>
+      <div class="timer">● Key active <b id="cd">--:--:--</b></div>
+      <div class="banner" id="banner"></div>
+      <div class="row">
+        <button class="btn" id="getKey">Get a Key</button>
+        <button class="btn ghost" id="copyKey">Copy</button>
+      </div>
+      <textarea class="ta mono" id="snippet" readonly placeholder="Your loader appears here"></textarea>
+      <div class="row">
+        <button class="btn ghost" id="copySnip">Copy loader</button>
+        <button class="btn ghost" id="recheck">Recheck</button>
+      </div>
     </div>
   </div>
 </div>
 
-<div class="w">
-  <section id="hub" class="rev">
-    <div class="num">01 — SCRIPT HUB</div>
-    <h2>Games it <i>recognises</i></h2>
-    <p class="sb">Search, filter, favourite. The loader stays identical for every single one.</p>
+<section id="hub">
+  <div class="wrap">
+    <div class="eyebrow">01 — Script hub</div>
+    <h2>Games it <em>recognises</em></h2>
+    <p class="dim" style="margin-top:10px">Search, filter, favourite. The loader stays identical for every single one.</p>
     <div class="tools">
-      <div class="sr">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <input id="q" placeholder="Search games… (press /)" autocomplete="off">
-      </div>
-      <button class="chip on" data-f="all">All</button>
-      <button class="chip" data-f="br">Battle Royale</button>
-      <button class="chip" data-f="shoot">Shooter</button>
-      <button class="chip" data-f="grind">Grinding</button>
-      <button class="chip" data-f="fav">★ Favourites</button>
+      <input class="search" id="q" placeholder="Search games…">
+      <div class="chips" id="chips"></div>
     </div>
-    <div class="gr" id="grid"></div>
-  </section>
+    <div class="grid" id="games"></div>
+  </div>
+</section>
 
-  <section id="how" class="rev">
-    <div class="num">02 — HOW IT WORKS</div>
-    <h2>Two steps, <i>done</i></h2>
-    <div class="steps3">
-      <div class="s3"><b>STEP 01</b><h4>Get a key</h4><p>One press. The key is issued instantly and saved on this device.</p></div>
-      <div class="s3"><b>STEP 02</b><h4>Copy and execute</h4><p>Copy the pre-filled loader, paste it in your executor, run it in any supported game.</p></div>
+<section id="how">
+  <div class="wrap">
+    <div class="eyebrow">02 — How it works</div>
+    <h2>Two steps, <em>done</em></h2>
+    <div class="steps">
+      <div class="step"><span>STEP 01</span><h3 style="margin:8px 0 6px">Get a key</h3><p class="dim" style="font-size:13px">One press. The key is issued instantly and saved on this device.</p></div>
+      <div class="step"><span>STEP 02</span><h3 style="margin:8px 0 6px">Copy and execute</h3><p class="dim" style="font-size:13px">Copy the pre-filled loader, paste it in your executor, run it in any supported game.</p></div>
     </div>
-    <div class="code"><button class="b bo" id="codeCopy">Copy</button><pre id="codeBox">getgenv().NebulaKey = "YOUR-KEY"
-loadstring(game:HttpGet("https://test.sharpscrutal.workers.dev/loader.lua"))()</pre></div>
-  </section>
+    <pre class="mono" id="howSnip">getgenv().NebulaKey = "YOUR-KEY"
+loadstring(game:HttpGet("https://test.sharpscrutal.workers.dev/loader.lua"))()</pre>
+  </div>
+</section>
 
-  <section id="log" class="rev">
-    <div class="num">03 — CHANGELOG</div>
-    <h2>New in <i>v6.0</i></h2>
-    <div class="tl">
-      <div class="tl-r"><span class="vp">v6.0</span><div><h4>Checkpoints removed</h4><p>One press issues the key. KV runs on your own namespace, and the retry queue survives a reload.</p></div></div>
-      <div class="tl-r"><span class="vp">v5.2</span><div><h4>Live status board</h4><p>Per-route health checks, version endpoint, icons served from KV.</p></div></div>
-      <div class="tl-r"><span class="vp">v5.0</span><div><h4>17 modules</h4><p>Nine new games and an icon fallback chain.</p></div></div>
+<section>
+  <div class="wrap">
+    <div class="eyebrow">03 — Changelog</div>
+    <h2>New in <em>v6.2</em></h2>
+    <div class="feat" style="margin-top:26px">
+      <div><i>🛠️</i><h3>Loader hardening</h3><p>Loader route no longer shares the icon rate-limit bucket, and the snippet reports parse errors instead of a bare nil call.</p></div>
+      <div><i>🧩</i><h3>State scoping</h3><p>Hub state is declared before the registry, so every toggle stops touching a nil table.</p></div>
+      <div><i>⚡</i><h3>Checkpoints removed</h3><p>One press issues the key. KV runs on your own namespace, and the retry queue survives a reload.</p></div>
     </div>
-  </section>
+  </div>
+</section>
 
-  <section id="status" class="rev">
-    <div class="num">04 — STATUS</div>
-    <h2>Service <i>health</i> <small id="statusAge" style="font-size:11px;color:var(--mu);font-family:var(--mono)"></small></h2>
-    <div class="svc">
-      <div class="sv"><span>Key API <small id="hApi"></small></span><b id="bApi">checking…</b></div>
-      <div class="sv"><span>KV store <small id="hKv"></small></span><b id="bKv">checking…</b></div>
-      <div class="sv"><span>Loader <small id="hLoader"></small></span><b id="bLoader">checking…</b></div>
-      <div class="sv"><span>Icons <small id="hIcon"></small></span><b id="bIcon">checking…</b></div>
+<section id="status">
+  <div class="wrap">
+    <div class="eyebrow">04 — Status</div>
+    <h2>Service <em>health</em> <span class="dim" style="font-size:14px" id="statusAge"></span></h2>
+    <div class="board">
+      <div class="row-item"><b>Key API</b><span class="state" id="bApi">…</span> <span id="hApi"></span></div>
+      <div class="row-item"><b>KV store</b><span class="state" id="bKv">…</span> <span id="hKv"></span></div>
+      <div class="row-item"><b>Loader</b><span class="state" id="bLoader">…</span> <span id="hLoader"></span></div>
+      <div class="row-item"><b>Icons</b><span class="state" id="bIcon">…</span> <span id="hIcon"></span></div>
     </div>
-    <button class="b bo" style="margin-top:12px" id="recheck">Re-check now</button>
-  </section>
+  </div>
+</section>
 
-  <section class="rev">
-    <div class="num">05 — FEATURES</div>
-    <h2>What you <i>get</i></h2>
-    <div class="ft">
-      <div class="fc"><em>⚡</em><h4>Instant key</h4><p>No checkpoints, no countdown. One press and it's yours.</p></div>
-      <div class="fc"><em>🔗</em><h4>One loader</h4><p>Identical link for every game — no more hoarding ten scripts.</p></div>
-      <div class="fc"><em>🖼️</em><h4>Real game icons</h4><p>KV asset first, CDN second, emoji last. The icon always matches the game.</p></div>
-      <div class="fc"><em>🔒</em><h4>HWID lock</h4><p>Keys bind to the first device, so leaks stay harmless.</p></div>
-      <div class="fc"><em>🛡️</em><h4>Auto-retry</h4><p>Failed claims queue up and retry after a reload.</p></div>
-      <div class="fc"><em>💾</em><h4>Config memory</h4><p>Sliders and toggles restore automatically next session.</p></div>
+<section>
+  <div class="wrap">
+    <div class="eyebrow">05 — Features</div>
+    <h2>What you <em>get</em></h2>
+    <div class="feat">
+      <div><i>⚡</i><h3>Instant key</h3><p>No checkpoints, no countdown. One press and it's yours.</p></div>
+      <div><i>🔗</i><h3>One loader</h3><p>Identical link for every game — no more hoarding ten scripts.</p></div>
+      <div><i>🖼️</i><h3>Real game icons</h3><p>KV asset first, CDN second, emoji last. The icon always matches the game.</p></div>
+      <div><i>🔒</i><h3>HWID lock</h3><p>Keys bind to the first device, so leaks stay harmless.</p></div>
+      <div><i>🛡️</i><h3>Auto-retry</h3><p>Failed claims queue up and retry after a reload.</p></div>
+      <div><i>💾</i><h3>Config memory</h3><p>Sliders and toggles restore automatically next session.</p></div>
     </div>
-  </section>
+  </div>
+</section>
 
-  <section class="rev">
-    <div class="num">06 — FAQ</div>
-    <h2>Questions, <i>answered</i></h2>
-    <div style="margin-top:8px">
-      <details open><summary>Where do the icons come from?</summary><p>The Worker's KV store first, then the repo's <code>assets/</code> folder, then Roblox's CDN, then an emoji.</p></details>
+<section id="faq">
+  <div class="wrap">
+    <div class="eyebrow">06 — FAQ</div>
+    <h2>Questions, <em>answered</em></h2>
+    <div style="margin-top:22px">
+      <details><summary>Where do the icons come from?</summary><p>The Worker's KV store first, then the repo's <span class="mono">assets/</span> folder, then Roblox's CDN, then an emoji.</p></details>
       <details><summary>My game isn't on the list?</summary><p>Universal mode still runs: speed, jump, fly, ESP, noclip, fullbright, rejoin, server hop, anti-AFK.</p></details>
       <details><summary>Key refused or button greyed out?</summary><p>Open Status. Greyed out means the API is unreachable — the banner tells you exactly why and how long to wait.</p></details>
       <details><summary>Can one key run on two devices?</summary><p>It binds to one HWID. Grab a fresh key when you switch device.</p></details>
     </div>
-  </section>
+  </div>
+</section>
+</main>
 
-  <footer><b>Nebula</b> · loader v<span id="ver2">6.0</span> — UI by Starlight Interface Suite (Nebula Softworks) · Module sources inspired by rscripts.net open-source releases</footer>
+<footer class="wrap">
+  <span class="mono">····</span>
+  <span>Nebula Hub</span>
+  <span id="ver2" class="dim"></span>
+</footer>
+
+<div class="modal" id="admin">
+  <div class="panel">
+    <h3>Admin</h3>
+    <p class="dim" style="font-size:12px;margin:6px 0 12px">Bearer token, kept in this tab only.</p>
+    <input id="aTok" placeholder="ADMIN_TOKEN" type="password">
+    <div class="row">
+      <button class="btn" id="aGen">Generate</button>
+      <button class="btn ghost" id="aStats">Stats</button>
+    </div>
+    <div class="row">
+      <input id="aIconId" placeholder="icon id, e.g. bloxfruits" style="flex:1">
+      <button class="btn ghost" id="aIcon">Upload</button>
+    </div>
+    <input type="file" id="aFile" accept="image/png" style="margin-top:10px">
+    <div class="out" id="aOut"></div>
+    <div class="row"><button class="btn ghost" id="aClose">Close</button></div>
+  </div>
 </div>
 
 <div class="toast" id="toast"></div>
-<div class="dock" id="dock"><code id="dockKey">····</code><button class="b bm" style="padding:8px 13px;font-size:11.5px" id="dockCopy">Copy Loader</button></div>
-
-<div class="modal" id="admin"><div class="p">
-  <h3 style="font-size:14px;margin-bottom:10px">Admin Panel</h3>
-  <input id="aTok" type="password" placeholder="Admin token">
-  <input id="aNum" type="number" value="10" min="1" max="200">
-  <button class="b bm" style="width:100%;margin-bottom:8px" id="aGen">Generate keys</button>
-  <textarea id="aOut" readonly placeholder="Output"></textarea>
-  <button class="b bo" style="width:100%;margin-bottom:8px" id="aStats">Fetch stats</button>
-  <input id="aIconId" placeholder="Icon id (or leave empty to use filenames)">
-  <input id="aIconFiles" type="file" accept="image/png" multiple>
-  <button class="b bo" style="width:100%;margin-bottom:8px" id="aIcon">Upload icons</button>
-  <button class="b bo" style="width:100%" id="aClose">Close</button>
-</div></div>
 
 <script>
 const CFG = {
@@ -330,17 +368,34 @@ const CFG = {
       fx:"Speed, jump, fly, ESP, noclip, fullbright, rejoin, server hop, anti-AFK." }
   ]
 };
-const LS = "nk_v8";
-let S = { key:null, exp:0, pending:false }, DEMO = false, tick = null, filter = "all", favs = [], apiDown = false;
+
 const $ = s => document.querySelector(s);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const toast = (m, bad) => { const t=$("#toast"); t.textContent=m; t.className="toast show"+(bad?" bad":""); setTimeout(()=>t.className="toast",2600); };
-const save = () => localStorage.setItem(LS, JSON.stringify(S));
-const banner = (msg, kind) => {
+const LS = { key: "nk_v8", fav: "nk_fav", theme: "nk_theme" };
+
+let S = { key: "", exp: 0, pending: false, fav: [] };
+try {
+  const raw = JSON.parse(localStorage.getItem(LS.key) || "{}");
+  S.key = raw.key || ""; S.exp = raw.exp || 0;
+  S.fav = JSON.parse(localStorage.getItem(LS.fav) || "[]");
+} catch {}
+if (S.exp && Date.now() > S.exp) { S.key = ""; S.exp = 0; }
+let apiDown = false, filter = "all";
+
+function save() {
+  localStorage.setItem(LS.key, JSON.stringify({ key: S.key, exp: S.exp }));
+  localStorage.setItem(LS.fav, JSON.stringify(S.fav));
+}
+
+function toast(msg) {
+  const t = $("#toast"); t.textContent = msg; t.classList.add("on");
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), 1900);
+}
+function banner(msg) {
   const b = $("#banner");
-  if (!msg) return b.className = "banner";
-  b.textContent = msg; b.className = "banner show " + (kind || "err");
-};
+  if (!msg) { b.classList.remove("on"); b.textContent = ""; return; }
+  b.textContent = msg; b.classList.add("on");
+}
 
 async function api(path, body, opt = {}) {
   const tries = opt.tries ?? 3;
@@ -370,77 +425,52 @@ async function api(path, body, opt = {}) {
   throw last;
 }
 
-/* ---------- icons ---------- */
-function wireIcons(scope) {
-  scope.querySelectorAll("img[data-pid]").forEach(img => {
-    img.addEventListener("error", () => {
-      const step = +(img.dataset.step || 0);
-      if (step === 0) { img.dataset.step = "1"; img.src = CFG.CDN(img.dataset.pid); }
-      else img.remove();
-    });
-  });
+function loader() {
+  return [
+    `getgenv().NebulaKey="${S.key}"`,
+    `local src = game:HttpGet("${CFG.LOADER}")`,
+    `local fn, err = loadstring(src)`,
+    `if not fn then return warn("[Nebula] " .. tostring(err) .. " (" .. #src .. " bytes)") end`,
+    `fn()`
+  ].join("\n");
 }
 
-/* ---------- hub ---------- */
-favs = JSON.parse(localStorage.getItem("nk_fav") || "[]");
-function render() {
-  const q = ($("#q").value || "").toLowerCase();
-  const list = [...CFG.GAMES].sort((a,b) => (favs.includes(b.id)?1:0) - (favs.includes(a.id)?1:0));
-  $("#grid").innerHTML = list.map(g => {
-    const show = (filter === "all" || (filter === "fav" ? favs.includes(g.id) : g.cat === filter))
-      && (!q || g.name.toLowerCase().includes(q) || g.tags.join(" ").toLowerCase().includes(q) || g.fx.toLowerCase().includes(q));
-    const icon = g.pid
-      ? `<img src="assets/${g.id}.png" data-pid="${g.pid}" alt="${g.name} icon" loading="lazy"><span>${g.emoji}</span>`
-      : `<span>${g.emoji}</span>`;
-    return `<div class="g${show ? "" : " hide"}">
-      <button class="fav${favs.includes(g.id) ? " on" : ""}" data-fav="${g.id}" aria-label="Favourite">★</button>
-      <div class="st"><span class="sd"></span>Supported</div>
-      <div class="gt"><span class="gl">${icon}</span><div><h3>${g.name}</h3><small>${g.desc}</small></div></div>
-      <div class="tt">${g.tags.map(t => `<span class="t">${t}</span>`).join("")}</div>
-      <p class="fx">${g.fx}</p>
-      <button class="b bm" data-g="${g.id}">Copy Loader</button></div>`;
-  }).join("");
-  wireIcons($("#grid"));
+function showKey() {
+  $("#keyOut").textContent = S.key || "····-····-····-····";
+  $("#snippet").value = S.key ? loader() : "";
 }
-render();
-$("#strip").innerHTML = CFG.GAMES.filter(g => g.pid).slice(0,6)
-  .map(g => `<span class="lg"><img src="assets/${g.id}.png" data-pid="${g.pid}" alt=""><span>${g.emoji}</span></span>`).join("")
-  + `<span class="lg more">+${CFG.GAMES.length - 6}</span>`;
-wireIcons(document);
-$("#gc").textContent = CFG.GAMES.length;
 
-$("#q").oninput = render;
-document.querySelectorAll(".chip").forEach(c => c.onclick = () => {
-  document.querySelectorAll(".chip").forEach(x => x.classList.remove("on"));
-  c.classList.add("on"); filter = c.dataset.f; render();
-});
-$("#grid").onclick = e => {
-  const fav = e.target.dataset.fav;
-  if (fav) {
-    favs = favs.includes(fav) ? favs.filter(x => x !== fav) : [...favs, fav];
-    localStorage.setItem("nk_fav", JSON.stringify(favs)); return render();
+function tick() {
+  if (!S.exp) { $("#cd").textContent = "--:--:--"; return; }
+  const left = Math.max(0, S.exp - Date.now());
+  const h = String(Math.floor(left / 3600000)).padStart(2, "0");
+  const m = String(Math.floor(left / 60000) % 60).padStart(2, "0");
+  const s = String(Math.floor(left / 1000) % 60).padStart(2, "0");
+  $("#cd").textContent = left ? `${h}:${m}:${s}` : "expired";
+  if (!left) { S.key = ""; S.exp = 0; save(); showKey(); }
+}
+setInterval(tick, 1000);
+
+async function copy(text, label) {
+  if (!text) return toast("Nothing to copy");
+  try { await navigator.clipboard.writeText(text); }
+  catch {
+    const t = document.createElement("textarea");
+    t.value = text; document.body.appendChild(t); t.select();
+    document.execCommand("copy"); t.remove();
   }
-  const id = e.target.dataset.g; if (!id) return;
-  if (!S.key) return toast("Get a key first", true);
-  navigator.clipboard.writeText(loader()).then(() => toast("Loader copied — paste in your executor"));
-};
-addEventListener("keydown", e => {
-  const t = document.activeElement.tagName;
-  if (e.key === "/" && t !== "INPUT" && t !== "TEXTAREA") { e.preventDefault(); $("#q").focus(); }
-});
-
-/* ---------- key ---------- */
-const loader = () => `getgenv().NebulaKey="${S.key}"\nloadstring(game:HttpGet("${CFG.LOADER}"))()`;
+  toast(label + " copied");
+}
 
 $("#getKey").onclick = async () => {
   const b = $("#getKey"); b.disabled = true; banner("");
   try {
     const r = await api("/api/claim", {}, { tries: 3 });
-    S.key = r.key; S.exp = r.expiresAt; S.pending = false; save(); showKey(); toast("Key issued");
+    S.key = r.key; S.exp = r.expiresAt; S.pending = false; save(); showKey(); tick();
+    toast("Key issued");
   } catch (e) {
     if (e.status === 429) {
-      const ra = e.retryAfter || 30;
-      banner(`Rate limited. Wait ${ra}s, then press again.`);
+      banner(`Rate limited. Wait ${e.retryAfter || 30}s, then press again.`);
     } else {
       S.pending = true; save();
       banner(e.message + " — queued, it retries automatically when you reload.");
@@ -448,38 +478,28 @@ $("#getKey").onclick = async () => {
     b.disabled = false;
   }
 };
+$("#copyKey").onclick = () => copy(S.key, "Key");
+$("#copySnip").onclick = () => copy($("#snippet").value, "Loader");
+$("#recheck").onclick = () => { health(); toast("Rechecked"); };
 
-function showKey() {
-  $("#keycard").classList.remove("hide"); $("#dock").classList.add("show");
-  $("#keyVal").textContent = $("#dockKey").textContent = S.key;
-  $("#codeBox").textContent = loader(); banner("");
-  clearInterval(tick);
-  tick = setInterval(() => {
-    const d = S.exp - Date.now(), p = n => String(n).padStart(2,"0");
-    if (d <= 0) { $("#cd").textContent = "00:00:00"; return; }
-    $("#cd").textContent = p(Math.floor(d/36e5)) + ":" + p(Math.floor(d/6e4)%60) + ":" + p(Math.floor(d/1e3)%60);
-  }, 1000);
-}
-const copyLoader = () => { if (!S.key) return toast("Get a key first", true); navigator.clipboard.writeText(loader()).then(() => toast("Loader copied")); };
-$("#copyLoader").onclick = copyLoader; $("#dockCopy").onclick = copyLoader;
-$("#copyKey").onclick = () => navigator.clipboard.writeText(S.key).then(() => toast("Key copied"));
-$("#codeCopy").onclick = copyLoader;
-
-/* ---------- status ---------- */
 async function ping(url, key) {
-  const el = $("#b" + key), meta = $("#h" + key);
   const t0 = performance.now();
   try {
     const r = await fetch(url, { cache: "no-store" });
     const ms = Math.round(performance.now() - t0);
-    if (r.ok) { el.className = "ok"; el.textContent = "Operational"; meta.textContent = ms + "ms"; return true; }
-    el.className = r.status === 429 ? "warn" : "bad";
-    el.textContent = r.status === 429 ? "Throttled" : "HTTP " + r.status;
-    meta.textContent = ms + "ms"; return false;
+    const st = r.ok ? "ok" : (r.status === 429 ? "warn" : "bad");
+    $("#b" + key).textContent = st === "ok" ? "Operational" : st === "warn" ? "Throttled" : "Down";
+    $("#b" + key).className = "state " + st;
+    $("#h" + key).textContent = ms + "ms";
+    return r.ok;
   } catch {
-    el.className = "bad"; el.textContent = "Unreachable"; meta.textContent = ""; return false;
+    $("#b" + key).textContent = "Down";
+    $("#b" + key).className = "state bad";
+    $("#h" + key).textContent = "";
+    return false;
   }
 }
+
 async function health() {
   $("#statusAge").textContent = " · refreshing";
   const a = await ping(CFG.API + "/api/health", "Api");
@@ -488,7 +508,7 @@ async function health() {
   const ic = await ping(CFG.API + "/assets/bloxfruits.png", "Icon");
   try {
     const v = await (await fetch(CFG.API + "/api/version", { cache: "no-store" })).json();
-    if (v.version) { $("#ver").textContent = v.version; $("#ver2").textContent = v.version; }
+    if (v.version) { $("#ver").textContent = CFG.GAMES.length; $("#ver2").textContent = "v" + v.version; }
   } catch {}
   apiDown = !a;
   const btn = $("#getKey");
@@ -502,61 +522,115 @@ async function health() {
   $("#statusAge").textContent = " · " + new Date().toLocaleTimeString();
   return { a, kv, ld, ic };
 }
-$("#recheck").onclick = health;
 
-/* ---------- theme / admin ---------- */
-$("#theme").onclick = () => {
-  const h = document.documentElement;
-  h.dataset.theme = h.dataset.theme === "light" ? "dark" : "light";
-  localStorage.setItem("nk_theme", h.dataset.theme);
-};
-if (localStorage.getItem("nk_theme") === "light") document.documentElement.dataset.theme = "light";
-addEventListener("keydown", e => {
-  if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "a") { e.preventDefault(); $("#admin").classList.add("show"); }
-  if (e.key === "Escape") $("#admin").classList.remove("show");
+function wireIcons(scope) {
+  scope.querySelectorAll("img[data-pid]").forEach(img => {
+    img.addEventListener("error", () => {
+      const step = +(img.dataset.step || 0);
+      if (step === 0) { img.dataset.step = "1"; img.src = CFG.CDN(img.dataset.pid); }
+      else img.remove();
+    });
+  });
+}
+
+function render() {
+  const q = $("#q").value.trim().toLowerCase();
+  const list = CFG.GAMES.filter(g => {
+    if (filter === "fav" && !S.fav.includes(g.id)) return false;
+    if (filter !== "all" && filter !== "fav" && g.cat !== filter) return false;
+    if (!q) return true;
+    return (g.name + " " + g.desc + " " + g.tags.join(" ")).toLowerCase().includes(q);
+  });
+  const grid = $("#games");
+  grid.innerHTML = list.map(g => {
+    const icon = g.pid
+      ? `<img src="assets/${g.id}.png" data-pid="${g.pid}" alt="${g.name} icon" loading="lazy"><span>${g.emoji}</span>`
+      : `<span>${g.emoji}</span>`;
+    const fav = S.fav.includes(g.id) ? "on" : "";
+    return `<article class="gcard">
+      <div class="gtop">
+        <div class="gicon">${icon}</div>
+        <div><div class="gname">${g.name}</div><div class="gdesc">${g.desc}</div></div>
+        <button class="fav ${fav}" data-fav="${g.id}" title="Favourite">★</button>
+      </div>
+      <p class="dim" style="font-size:12px">${g.fx}</p>
+      <div class="tags"><span class="status">Supported</span>${g.tags.map(t => `<span class="tag">${t}</span>`).join("")}</div>
+    </article>`;
+  }).join("");
+  wireIcons(grid);
+  grid.querySelectorAll("[data-fav]").forEach(b => b.onclick = () => {
+    const id = b.dataset.fav;
+    S.fav = S.fav.includes(id) ? S.fav.filter(x => x !== id) : [...S.fav, id];
+    save(); render();
+  });
+}
+
+$("#chips").innerHTML = [
+  ["all", "All"], ["br", "Battle Royale"], ["shoot", "Shooter"], ["grind", "Grinding"],
+  ["fav", "★ Favourites"]
+].map(([k, label]) => `<button class="chip${k === "all" ? " on" : ""}" data-cat="${k}">${label}</button>`).join("");
+$("#chips").querySelectorAll("[data-cat]").forEach(c => c.onclick = () => {
+  filter = c.dataset.cat;
+  $("#chips").querySelectorAll(".chip").forEach(x => x.classList.toggle("on", x === c));
+  render();
 });
-$("#aClose").onclick = () => $("#admin").classList.remove("show");
-const auth = () => ({ "Content-Type": "application/json", "Authorization": "Bearer " + $("#aTok").value });
+$("#q").oninput = render;
+
+$("#thumbs").innerHTML = CFG.GAMES.slice(0, 6).map(g =>
+  `<img src="assets/${g.id}.png" data-pid="${g.pid}" alt="${g.name}" loading="lazy">`).join("");
+wireIcons($("#thumbs"));
+
+$("#theme").onclick = () => {
+  const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  document.documentElement.dataset.theme = next;
+  localStorage.setItem(LS.theme, next);
+};
+document.documentElement.dataset.theme = localStorage.getItem(LS.theme) || "dark";
+
+/* ---------- admin ---------- */
+const adm = { tok: sessionStorage.getItem("nk_adm") || "" };
+function adminOut(v) { $("#aOut").textContent = typeof v === "string" ? v : JSON.stringify(v, null, 2); }
+function adminReq(path, body) {
+  return fetch(CFG.API + path, {
+    method: body ? "POST" : "GET",
+    headers: { "Content-Type": "application/json", Authorization: "Bearer " + adm.tok },
+    body: body ? JSON.stringify(body) : undefined
+  }).then(async r => {
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error || ("HTTP " + r.status));
+    return d;
+  });
+}
+$("#aTok").value = adm.tok;
+$("#aTok").oninput = e => { adm.tok = e.target.value.trim(); sessionStorage.setItem("nk_adm", adm.tok); };
 $("#aGen").onclick = async () => {
-  try {
-    const r = await fetch(CFG.API + "/api/admin/generate", { method:"POST", headers: auth(), body: JSON.stringify({ count: +$("#aNum").value }) });
-    const d = await r.json(); if (!r.ok) throw new Error(d.error || "Failed");
-    $("#aOut").value = d.keys.join("\n"); toast(d.keys.length + " keys generated");
-  } catch (e) { toast(e.message, true); }
+  try { const d = await adminReq("/api/admin/generate", { count: 10 }); adminOut(d.keys.join("\n")); }
+  catch (e) { adminOut(e.message); }
 };
 $("#aStats").onclick = async () => {
-  try {
-    const r = await fetch(CFG.API + "/api/admin/stats", { headers: auth() });
-    const d = await r.json(); if (!r.ok) throw new Error(d.error || "Failed");
-    $("#aOut").value = JSON.stringify(d, null, 2); toast("Stats loaded");
-  } catch (e) { toast(e.message, true); }
+  try { adminOut(await adminReq("/api/admin/stats")); } catch (e) { adminOut(e.message); }
 };
 $("#aIcon").onclick = async () => {
-  const files = [...$("#aIconFiles").files];
-  const forced = $("#aIconId").value.trim();
-  if (!files.length) return toast("Pick PNG files", true);
-  let ok = 0;
-  for (const f of files) {
-    const id = forced || f.name.replace(/\.png$/i, "").toLowerCase().replace(/[^a-z0-9_-]/g, "");
-    try {
-      const r = await fetch(CFG.API + "/api/admin/icon?id=" + encodeURIComponent(id), {
-        method: "POST", headers: { "Authorization": "Bearer " + $("#aTok").value },
-        body: await f.arrayBuffer()
-      });
-      if (r.ok) ok++;
-    } catch {}
-    $("#aOut").value = `uploaded ${ok}/${files.length}`;
-  }
-  toast(ok + "/" + files.length + " icons uploaded");
-  render();
+  const id = $("#aIconId").value.trim().toLowerCase();
+  const f = $("#aFile").files[0];
+  if (!id || !f) return adminOut("Need an id and a PNG");
+  try {
+    const r = await fetch(CFG.API + "/api/admin/icon?id=" + encodeURIComponent(id), {
+      method: "POST", headers: { Authorization: "Bearer " + adm.tok }, body: await f.arrayBuffer()
+    });
+    adminOut(await r.json());
+  } catch (e) { adminOut(e.message); }
 };
+$("#aClose").onclick = () => $("#admin").classList.remove("on");
+$("#admin").onclick = e => { if (e.target.id === "admin") $("#admin").classList.remove("on"); };
+addEventListener("keydown", e => {
+  if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "a") $("#admin").classList.add("on");
+  if (e.key === "Escape") $("#admin").classList.remove("on");
+});
 
-const io = new IntersectionObserver((es, o) => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); o.unobserve(e.target); } }), { threshold: .12 });
-document.querySelectorAll(".rev").forEach(el => io.observe(el));
-
-try { S = Object.assign(S, JSON.parse(localStorage.getItem(LS) || "{}")); } catch(e){}
-if (S.key && S.exp > Date.now()) showKey();
-health();
+/* ---------- boot ---------- */
+$("#howSnip").textContent = `getgenv().NebulaKey = "YOUR-KEY"\nloadstring(game:HttpGet("${CFG.LOADER}"))()`;
+showKey(); tick(); render(); health();
 setInterval(() => { if (!document.hidden) health(); }, 45000);
 </script>
 </body>
