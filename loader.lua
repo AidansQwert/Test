@@ -1,4 +1,4 @@
---[[ Nebula Hub v5.0 · ONE LOADER
+--[[ Nebula Hub v5.1 · ONE LOADER
      Detects the game, resolves its icon (cache → repo asset → Roblox CDN → default),
      then loads the matching module. Universal fallback everywhere else.
      UI: Starlight Interface Suite (Nebula Softworks) · Modules inspired by rscripts.net open source ]]
@@ -19,8 +19,13 @@ local TPS        = game:GetService("TeleportService")
 local VU         = game:GetService("VirtualUser")
 local LP         = Players.LocalPlayer
 
+-- state declared up here so every closure below captures the local, not a global
+local ST  = {}
+local CFG = { speed = 16, jump = 50 }
+local SL
+
 local function log(t, d, dur)
-  pcall(function() Starlight:Notify({ Title = t, Description = d, Duration = dur or 4 }) end)
+  if SL then pcall(function() SL:Notify({ Title = t, Description = d, Duration = dur or 4 }) end) end
 end
 local function post(path, body)
   local ok, res = pcall(function()
@@ -539,6 +544,7 @@ local ok, Starlight = pcall(function()
   return loadstring(game:HttpGet("https://raw.nebulasoftworks.xyz/starlight"))()
 end)
 if not ok or not Starlight then return warn("[Nebula] Failed to load Starlight") end
+SL = Starlight
 
 if KEY == "" then
   local w = Starlight:CreateWindow({ Name = "Nebula", Subtitle = "Enter your key", FolderName = "Nebula" })
@@ -575,9 +581,7 @@ end
 local detected = module ~= nil
 module = module or { id = "universal", label = "Universal", features = {} }
 
---================ STATE =================
-local ST = {}
-local CFG = { speed = 16, jump = 50 }
+--================ CONFIG =================
 if isfile and isfile("Nebula/config.json") then
   pcall(function() CFG = Http:JSONDecode(readfile("Nebula/config.json")) end)
 end
