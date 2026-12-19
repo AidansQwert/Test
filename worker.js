@@ -1,5 +1,5 @@
 /**
- * Nebula Keys API v7.1 — Cloudflare Worker
+ * Nebula Keys API v7.2 — Cloudflare Worker
  * Binding: KV | Secret: ADMIN_TOKEN | Optional: TURNSTILE_SECRET
  * POST /api/claim issues a key immediately. POST /api/report files a break report.
  * /loader.lua, /ui.lua and /registry.lua serve assets on the loader bucket.
@@ -7,16 +7,17 @@
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET,POST,HEAD,OPTIONS",
+  "Access-Control-Allow-Methods": "GET,POST,HEAD,OPTIONS,DELETE",
   "Access-Control-Allow-Headers": "Content-Type,Authorization",
   "Access-Control-Expose-Headers": "Retry-After"
 };
 
 const REPO_RAW = "https://raw.githubusercontent.com/AidansQwert/Test/main/";
-const VERSION = "7.1";
+const VERSION = "7.2";
 const KEY_TTL = 60 * 60 * 24;
 const REPORT_TTL = 60 * 60 * 24 * 30;
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const SEVERITY_RANK = { high: 3, medium: 2, low: 1 };
 
 const ICON_PID = {
   sniperarena: 13557707560, bedwars: 6872265039, zombieattack: 12448937508,
@@ -218,23 +219,30 @@ async function handle(req, env) {
       ? body.features.slice(0, 12).map(f => String(f).slice(0, 60))
       : [];
     if (!features.length) return json({ error: "Pick at least one feature" }, 400);
+    const severity = SEVERITY_RANK[body.severity] ? body.severity : "medium";
     const note = String(body.note || "").slice(0, 500);
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-    const record = { game, features, note, ip: ip.slice(0, 24), version: VERSION, at: Date.now() };
+    const record = { game, features, severity, note, ip: ip.slice(0, 24), version: VERSION, at: Date.now() };
     await env.KV.put("r:" + id, JSON.stringify(record), { expirationTtl: REPORT_TTL });
-    return json({ ok: true, id });
+    return json({ ok: true, id, severity });
   }
 
   if (p === "/api/admin/reports" && req.method === "GET") {
     if (!isAdmin(req, env)) return json({ error: "Unauthorized" }, 401);
+    const want = url.searchParams.get("severity");
     const list = await env.KV.list({ prefix: "r:", limit: 200 });
     const reports = [];
     for (const item of list.keys) {
       const raw = await env.KV.get(item.name);
       if (raw) reports.push(JSON.parse(raw));
     }
-    reports.sort((a, b) => b.at - a.at);
-    return json({ reports, count: reports.length, truncated: !!list.cursor });
+    const filtered = want ? reports.filter(r => r.severity === want) : reports;
+    filtered.sort((a, b) =>
+      (SEVERITY_RANK[b.severity] || 0) - (SEVERITY_RANK[a.severity] || 0) || b.at - a.at);
+    const counts = { high: 0, medium: 0, low: 0 };
+    for (const r of reports) if (counts[r.severity] !== undefined) counts[r.severity]++;
+    return json({ reports: filtered, count: filtered.length, total: reports.length,
+      counts, truncated: !!list.cursor });
   }
 
   if (p === "/api/admin/reports" && req.method === "DELETE") {
