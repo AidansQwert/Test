@@ -1,6 +1,6 @@
 /**
  * Nebula Keys API v6 — Cloudflare Worker
- * Binding: KV (namespace 88bd8c...) | Secret: ADMIN_TOKEN, TURNSTILE_SECRET (optional)
+ * Binding: KV (namespace 88bd8c...) | Secret: ADMIN_TOKEN
  * No checkpoints: POST /api/claim issues a key immediately.
  */
 
@@ -102,7 +102,6 @@ export default {
     if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
     const ip = ipOf(req);
 
-    /* ---------- health & version ---------- */
     if (p === "/api/health") {
       const t0 = Date.now();
       let kv = "ok";
@@ -114,7 +113,6 @@ export default {
       return json({ version: VERSION, loaderSource: kvLoader ? "kv" : "repo", ts: Date.now() });
     }
 
-    /* ---------- static ---------- */
     if (p === "/loader.lua") {
       const g = await guard(env, "asset", ip);
       if (g) return limited(g);
@@ -128,19 +126,16 @@ export default {
       return serveFile(req, env, "icon:" + name.replace(/\.png$/, ""), "assets/" + name, "image/png", 86400);
     }
 
-    /* ---------- claim: no checkpoints ---------- */
     if (p === "/api/claim" && req.method === "POST") {
       const g = await guard(env, "claim", ip);
       if (g) return limited(g);
       const { token } = await req.json().catch(() => ({}));
       if (!(await verifyTurnstile(env, token, ip))) return json({ error: "Verification failed", reason: "turnstile" }, 403);
-
       const key = genKey(), exp = Date.now() + KEY_TTL * 1000;
       await env.KV.put("k:" + key, JSON.stringify({ hwid: null, exp, created: Date.now() }), { expirationTtl: KEY_TTL });
       return json({ key, expiresAt: exp });
     }
 
-    /* ---------- validate ---------- */
     if (p === "/api/validate" && req.method === "POST") {
       const g = await guard(env, "validate", ip);
       if (g) return limited(g);
@@ -159,7 +154,6 @@ export default {
       return json({ valid: true, expiresAt: d.exp });
     }
 
-    /* ---------- admin ---------- */
     if (p === "/api/admin/generate" && req.method === "POST") {
       if (!isAdmin(req, env)) return json({ error: "Unauthorized" }, 401);
       const g = await guard(env, "admin", ip);
