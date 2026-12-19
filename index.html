@@ -4,162 +4,76 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Nebula — One Loader, Every Game</title>
-<meta name="description" content="One press, 17 games, v6.2. Grab a 24h HWID-bound key and one loader for every supported Roblox game.">
+<meta name="description" content="One press, 17 modules, v7.0. Grab a 24h HWID-bound key, one loader for every supported game, with a per-game support board.">
 <style>
-:root{
-  --bg:#0a0b0d; --bg2:#101215; --card:#14171b; --line:#22262c; --txt:#e9edf2; --dim:#8b949f;
-  --accent:#c9ff57; --accent2:#9be02f; --ok:#4ade80; --warn:#fbbf24; --bad:#f87171;
-  --radius:14px; --max:1080px;
-}
-html[data-theme="light"]{
-  --bg:#f6f7f4; --bg2:#fff; --card:#fff; --line:#e2e5e0; --txt:#14171a; --dim:#5f6773;
-}
-*{box-sizing:border-box}
-html,body{margin:0;padding:0}
-body{
-  background:var(--bg); color:var(--txt); font:15px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-  -webkit-font-smoothing:antialiased;
-}
-a{color:inherit}
-.wrap{max:var(--max);margin:0 auto;padding:0 20px}
+:root{--bg:#0a0b0d;--bg2:#101215;--card:#14171b;--line:#22262c;--txt:#e9edf2;--dim:#8b949f;--accent:#c9ff57;--ok:#4ade80;--warn:#fbbf24;--bad:#f87171;--radius:14px;--max:1080px}
+html[data-theme="light"]{--bg:#f6f7f4;--bg2:#fff;--card:#fff;--line:#e2e5e0;--txt:#14171a;--dim:#5f6773}
+*{box-sizing:border-box}html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--txt);font:15px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit}.wrap{max-width:var(--max);margin:0 auto;padding:0 20px}
 h1,h2,h3{line-height:1.15;letter-spacing:-.02em;margin:0}
-h1{font-size:clamp(34px,6vw,58px);font-weight:800}
-h2{font-size:clamp(24px,4vw,36px);font-weight:750}
-h3{font-size:17px;font-weight:700}
-p{margin:0}
-em{font-style:normal;color:var(--accent)}
-.dim{color:var(--dim)}
-.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
-
-header{
-  position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--bg) 88%,transparent);
-  backdrop-filter:blur(12px);border-bottom:1px solid var(--line);
-}
+h1{font-size:clamp(32px,6vw,54px);font-weight:800}h2{font-size:clamp(22px,4vw,34px);font-weight:750}h3{font-size:16px;font-weight:700}
+p{margin:0}em{font-style:normal;color:var(--accent)}.dim{color:var(--dim)}.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+header{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
 .bar{display:flex;align-items:center;gap:14px;height:60px}
-.brand{display:flex;align-items:center;gap:9px;font-weight:800;letter-spacing:-.01em}
-.dot{width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 12px var(--accent)}
+.brand{display:flex;align-items:center;gap:9px;font-weight:800}.dot{width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 12px var(--accent)}
 nav{margin-left:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 nav a{font-size:13px;color:var(--dim);text-decoration:none;padding:7px 11px;border-radius:9px}
 nav a:hover{color:var(--txt);background:var(--card)}
-.iconbtn{
-  border:1px solid var(--line);background:var(--card);color:var(--txt);border-radius:9px;
-  width:34px;height:34px;display:grid;place-items:center;cursor:pointer;font-size:14px;
-}
-
-section{padding:64px 0;border-bottom:1px solid var(--line)}
+.iconbtn{border:1px solid var(--line);background:var(--card);color:var(--txt);border-radius:9px;width:34px;height:34px;display:grid;place-items:center;cursor:pointer}
+section{padding:56px 0;border-bottom:1px solid var(--line)}
 .eyebrow{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim);margin-bottom:14px}
-.hero{padding:72px 0 56px}
-.hero-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:44px;align-items:start}
-@media(max-width:860px){.hero-grid{grid-template-columns:1fr;gap:30px}}
-.pill{
-  display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:600;
-  border:1px solid var(--line);background:var(--card);border-radius:999px;padding:5px 12px;margin-bottom:18px;
-}
+.hero{padding:64px 0 48px}
+.hero-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:40px;align-items:start}
+@media(max-width:860px){.hero-grid{grid-template-columns:1fr}}
+.pill{display:inline-flex;gap:8px;font-size:12px;font-weight:600;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:5px 12px;margin-bottom:16px}
 .pill b{color:var(--accent)}
-.lede{color:var(--dim);font-size:17px;max-width:46ch;margin-top:16px}
-.actions{display:flex;gap:10px;margin-top:26px;flex-wrap:wrap}
-.btn{
-  border:0;border-radius:11px;padding:12px 20px;font-weight:700;font-size:14px;cursor:pointer;
-  background:var(--accent);color:#0a0b0d;transition:.15s;
-}
-.btn:hover{background:var(--accent2)}
-.btn:disabled{opacity:.45;cursor:not-allowed}
+.lede{color:var(--dim);font-size:16px;max-width:46ch;margin-top:14px}
+.actions{display:flex;gap:10px;margin-top:24px;flex-wrap:wrap}
+.btn{border:0;border-radius:11px;padding:12px 20px;font-weight:700;font-size:14px;cursor:pointer;background:var(--accent);color:#0a0b0d;transition:.15s;text-decoration:none;display:inline-block}
+.btn:hover{filter:brightness(1.08)}.btn:disabled{opacity:.45;cursor:not-allowed}
 .btn.ghost{background:transparent;color:var(--txt);border:1px solid var(--line)}
-.btn.ghost:hover{background:var(--card)}
-
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:22px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px}
 .keycard{position:sticky;top:78px}
-.keycard h3{margin-bottom:4px}
-.keybox{
-  margin-top:16px;border:1px dashed var(--line);border-radius:11px;padding:16px;text-align:center;
-  font-family:ui-monospace,monospace;font-size:17px;letter-spacing:.09em;word-break:break-all;background:var(--bg2);
-}
-.timer{margin-top:12px;font-size:13px;color:var(--dim);text-align:center}
-.timer b{color:var(--accent)}
-.banner{
-  margin-top:14px;font-size:13px;border-radius:10px;padding:10px 12px;display:none;
-  border:1px solid var(--line);background:var(--bg2);color:var(--warn);
-}
+.keybox{margin-top:14px;border:1px dashed var(--line);border-radius:11px;padding:15px;text-align:center;font-family:ui-monospace,monospace;font-size:16px;letter-spacing:.09em;word-break:break-all;background:var(--bg2)}
+.timer{margin-top:10px;font-size:13px;color:var(--dim);text-align:center}.timer b{color:var(--accent)}
+.banner{margin-top:12px;font-size:13px;border-radius:10px;padding:10px 12px;display:none;border:1px solid var(--line);background:var(--bg2);color:var(--warn)}
 .banner.on{display:block}
-.ta{
-  width:100%;margin-top:14px;min-height:74px;resize:vertical;background:var(--bg2);color:var(--txt);
-  border:1px solid var(--line);border-radius:10px;padding:11px;font-family:ui-monospace,monospace;font-size:12px;
-}
-.row{display:flex;gap:9px;margin-top:10px}
-.row .btn{flex:1}
-
-.strip{display:flex;gap:16px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--dim)}
-.thumbs{display:flex;gap:6px}
-.thumbs img{width:26px;height:26px;border-radius:7px;object-fit:cover;background:var(--bg2);border:1px solid var(--line)}
-
-.tools{display:flex;gap:10px;flex-wrap:wrap;margin:22px 0}
-.search{
-  flex:1;min-width:200px;background:var(--card);border:1px solid var(--line);border-radius:10px;
-  padding:11px 13px;color:var(--txt);font-size:14px;
-}
+.ta{width:100%;margin-top:12px;min-height:74px;resize:vertical;background:var(--bg2);color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:11px;font-family:ui-monospace,monospace;font-size:12px}
+.row{display:flex;gap:9px;margin-top:10px}.row .btn{flex:1;text-align:center}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin:20px 0}
+.search{flex:1;min-width:190px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px 13px;color:var(--txt);font-size:14px}
 .chips{display:flex;gap:7px;flex-wrap:wrap}
-.chip{
-  border:1px solid var(--line);background:var(--card);color:var(--dim);border-radius:999px;
-  padding:7px 13px;font-size:12px;cursor:pointer;font-weight:600;
-}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--dim);border-radius:999px;padding:7px 13px;font-size:12px;cursor:pointer;font-weight:600}
 .chip.on{background:var(--accent);color:#0a0b0d;border-color:var(--accent)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(238px,1fr));gap:13px}
-.gcard{
-  background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;
-  display:flex;flex-direction:column;gap:9px;
-}
-.gcard:hover{border-color:color-mix(in srgb,var(--accent) 40%,var(--line))}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:13px}
+.gcard{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;display:flex;flex-direction:column;gap:9px}
 .gtop{display:flex;align-items:center;gap:10px}
-.gicon{
-  width:40px;height:40px;border-radius:10px;background:var(--bg2);border:1px solid var(--line);
-  display:grid;place-items:center;font-size:19px;overflow:hidden;flex:0 0 auto;
-}
+.gicon{width:40px;height:40px;border-radius:10px;background:var(--bg2);border:1px solid var(--line);display:grid;place-items:center;font-size:19px;overflow:hidden;flex:0 0 auto}
 .gicon img{width:100%;height:100%;object-fit:cover}
-.gicon img+span{display:none}
-.gname{font-weight:700;font-size:14px}
-.gdesc{font-size:12px;color:var(--dim)}
-.tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:auto}
-.tag{font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:var(--dim);border:1px solid var(--line);border-radius:6px;padding:3px 7px}
-.fav{margin-left:auto;background:none;border:0;color:var(--dim);cursor:pointer;font-size:15px}
-.fav.on{color:var(--accent)}
-.status{font-size:10px;color:var(--ok);text-transform:uppercase;letter-spacing:.08em;font-weight:700}
-
-.steps{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:26px}
-@media(max-width:760px){.steps{grid-template-columns:1fr}}
-.step{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px}
-.step span{font-size:11px;letter-spacing:.14em;color:var(--accent);font-weight:800}
-pre{
-  background:var(--bg2);border:1px solid var(--line);border-radius:11px;padding:14px;overflow:auto;
-  font-size:12px;margin-top:18px;
-}
-
-.board{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:11px;margin-top:22px}
-.row-item{border:1px solid var(--line);border-radius:11px;padding:13px;background:var(--card);font-size:13px}
-.row-item b{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--dim);margin-bottom:6px}
-.state{font-weight:700;font-size:12px}
-.state.ok{color:var(--ok)} .state.warn{color:var(--warn)} .state.bad{color:var(--bad)}
-
-.feat{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:13px;margin-top:26px}
-.feat div{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
-.feat i{font-size:19px;font-style:normal;display:block;margin-bottom:9px}
-.feat p{font-size:13px;color:var(--dim);margin-top:6px}
-
+.gname{font-weight:700;font-size:14px}.gdesc{font-size:12px;color:var(--dim)}
+.state{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;padding:3px 8px;border-radius:6px;border:1px solid}
+.state.deep{color:var(--ok);border-color:rgba(74,222,128,.4);background:rgba(74,222,128,.1)}
+.state.mixed{color:var(--warn);border-color:rgba(251,191,36,.4);background:rgba(251,191,36,.1)}
+.state.thin{color:var(--bad);border-color:rgba(248,113,113,.4);background:rgba(248,113,113,.1)}
+.flist{margin:6px 0 0;padding:0;list-style:none;display:none}
+.gcard.open .flist{display:block;animation:fade .18s}
+@keyframes fade{from{opacity:0;transform:translateY(-3px)}to{opacity:1}}
+.flist li{display:flex;justify-content:space-between;gap:8px;font-size:12px;padding:4px 0;border-bottom:1px dashed var(--line)}
+.flist li span:last-child{font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.v{color:var(--ok)}.b{color:var(--warn)}
+.note{font-size:12px;color:var(--dim);border-left:2px solid var(--line);padding-left:10px;margin-top:8px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--dim);margin-top:14px}
+pre{background:var(--bg2);border:1px solid var(--line);border-radius:11px;padding:14px;overflow:auto;font-size:12px;margin-top:16px}
 details{border:1px solid var(--line);border-radius:11px;padding:14px 16px;background:var(--card);margin-top:9px}
-details summary{cursor:pointer;font-weight:650;font-size:14px}
-details p{margin-top:10px;font-size:13px;color:var(--dim)}
-
-footer{padding:34px 0;font-size:12px;color:var(--dim);display:flex;gap:14px;flex-wrap:wrap;align-items:center}
-
+details summary{cursor:pointer;font-weight:650;font-size:14px}details p{margin-top:10px;font-size:13px;color:var(--dim)}
+footer{padding:30px 0;font-size:12px;color:var(--dim);display:flex;gap:14px;flex-wrap:wrap}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;place-items:center;z-index:60;padding:18px}
 .modal.on{display:grid}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;width:100%;max-width:430px}
 .panel input{width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:9px;padding:10px;color:var(--txt);font-size:13px}
 .panel .out{margin-top:12px;font-family:ui-monospace,monospace;font-size:11px;white-space:pre-wrap;max-height:150px;overflow:auto;color:var(--dim)}
-.toast{
-  position:fixed;bottom:18px;left:50%;transform:translateX(-50%) translateY(20px);opacity:0;
-  background:var(--accent);color:#0a0b0d;font-weight:700;font-size:13px;padding:10px 18px;border-radius:999px;
-  transition:.22s;z-index:70;pointer-events:none;
-}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%) translateY(20px);opacity:0;background:var(--accent);color:#0a0b0d;font-weight:700;font-size:13px;padding:10px 18px;border-radius:999px;transition:.22s;z-index:70;pointer-events:none}
 .toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
 </style>
 </head>
@@ -169,12 +83,8 @@ footer{padding:34px 0;font-size:12px;color:var(--dim);display:flex;gap:14px;flex
   <div class="wrap bar">
     <div class="brand"><span class="dot"></span>Nebula</div>
     <nav>
-      <a href="#key">Key</a>
-      <a href="#hub">Scripts</a>
-      <a href="#how">How</a>
-      <a href="#status">Status</a>
-      <a href="#faq">FAQ</a>
-      <button class="iconbtn" id="theme" title="Theme">◐</button>
+      <a href="#key">Key</a><a href="#board">Support board</a><a href="#how">How</a><a href="#faq">FAQ</a>
+      <button class="iconbtn" id="theme">◐</button>
     </nav>
   </div>
 </header>
@@ -183,47 +93,36 @@ footer{padding:34px 0;font-size:12px;color:var(--dim);display:flex;gap:14px;flex
 <div class="wrap hero">
   <div class="hero-grid">
     <div>
-      <div class="pill">One press · <b id="ver">17</b> games · <span class="dim">v6.2</span></div>
+      <div class="pill">One press · <b id="ver">17</b> modules · <span class="dim">v7.0</span></div>
       <h1>One press.<br>The script knows <em>your game.</em></h1>
-      <p class="lede">No checkpoints, no timers. Press once, the key appears, copy the loader, done.</p>
+      <p class="lede">No checkpoints, no timers. Press once, the key appears, copy the loader, done. Every module is labelled verified or best effort, in public.</p>
       <div class="actions">
         <a class="btn" href="#key">Get a Key</a>
-        <a class="btn ghost" href="#hub">Browse Scripts</a>
-      </div>
-      <div class="strip" style="margin-top:34px">
-        Supported
-        <div class="thumbs" id="thumbs"></div>
-        <span class="dim">+11</span>
-      </div>
-      <div class="strip" style="margin-top:14px">
-        <span>Instant key <b style="color:var(--accent)">Live</b></span>
+        <a class="btn ghost" href="#board">Read the support board</a>
       </div>
     </div>
-
     <div class="card keycard" id="key">
       <h3>Grab your key</h3>
       <p class="dim" style="font-size:13px">Valid 24 hours, bound to this device on first use.</p>
       <div class="keybox" id="keyOut">····-····-····-····</div>
       <div class="timer">● Key active <b id="cd">--:--:--</b></div>
       <div class="banner" id="banner"></div>
-      <div class="row">
-        <button class="btn" id="getKey">Get a Key</button>
-        <button class="btn ghost" id="copyKey">Copy</button>
-      </div>
+      <div class="row"><button class="btn" id="getKey">Get a Key</button><button class="btn ghost" id="copyKey">Copy</button></div>
       <textarea class="ta mono" id="snippet" readonly placeholder="Your loader appears here"></textarea>
-      <div class="row">
-        <button class="btn ghost" id="copySnip">Copy loader</button>
-        <button class="btn ghost" id="recheck">Recheck</button>
-      </div>
+      <div class="row"><button class="btn ghost" id="copySnip">Copy loader</button></div>
     </div>
   </div>
 </div>
 
-<section id="hub">
+<section id="board">
   <div class="wrap">
-    <div class="eyebrow">01 — Script hub</div>
-    <h2>Games it <em>recognises</em></h2>
-    <p class="dim" style="margin-top:10px">Search, filter, favourite. The loader stays identical for every single one.</p>
+    <div class="eyebrow">01 — Support board</div>
+    <h2>What actually <em>works</em></h2>
+    <p class="dim" style="margin-top:10px">Every feature is labelled before you run it. Click a card to expand the list.</p>
+    <div class="legend">
+      <span><b class="v">verified</b> — client-side maths, survives updates</span>
+      <span><b class="b">best effort</b> — depends on game internals, may break</span>
+    </div>
     <div class="tools">
       <input class="search" id="q" placeholder="Search games…">
       <div class="chips" id="chips"></div>
@@ -236,94 +135,38 @@ footer{padding:34px 0;font-size:12px;color:var(--dim);display:flex;gap:14px;flex
   <div class="wrap">
     <div class="eyebrow">02 — How it works</div>
     <h2>Two steps, <em>done</em></h2>
-    <div class="steps">
-      <div class="step"><span>STEP 01</span><h3 style="margin:8px 0 6px">Get a key</h3><p class="dim" style="font-size:13px">One press. The key is issued instantly and saved on this device.</p></div>
-      <div class="step"><span>STEP 02</span><h3 style="margin:8px 0 6px">Copy and execute</h3><p class="dim" style="font-size:13px">Copy the pre-filled loader, paste it in your executor, run it in any supported game.</p></div>
-    </div>
     <pre class="mono" id="howSnip">getgenv().NebulaKey = "YOUR-KEY"
 loadstring(game:HttpGet("https://test.sharpscrutal.workers.dev/loader.lua"))()</pre>
-  </div>
-</section>
-
-<section>
-  <div class="wrap">
-    <div class="eyebrow">03 — Changelog</div>
-    <h2>New in <em>v6.2</em></h2>
-    <div class="feat" style="margin-top:26px">
-      <div><i>🛠️</i><h3>Loader hardening</h3><p>Loader route no longer shares the icon rate-limit bucket, and the snippet reports parse errors instead of a bare nil call.</p></div>
-      <div><i>🧩</i><h3>State scoping</h3><p>Hub state is declared before the registry, so every toggle stops touching a nil table.</p></div>
-      <div><i>⚡</i><h3>Checkpoints removed</h3><p>One press issues the key. KV runs on your own namespace, and the retry queue survives a reload.</p></div>
-    </div>
-  </div>
-</section>
-
-<section id="status">
-  <div class="wrap">
-    <div class="eyebrow">04 — Status</div>
-    <h2>Service <em>health</em> <span class="dim" style="font-size:14px" id="statusAge"></span></h2>
-    <div class="board">
-      <div class="row-item"><b>Key API</b><span class="state" id="bApi">…</span> <span id="hApi"></span></div>
-      <div class="row-item"><b>KV store</b><span class="state" id="bKv">…</span> <span id="hKv"></span></div>
-      <div class="row-item"><b>Loader</b><span class="state" id="bLoader">…</span> <span id="hLoader"></span></div>
-      <div class="row-item"><b>Icons</b><span class="state" id="bIcon">…</span> <span id="hIcon"></span></div>
-    </div>
-  </div>
-</section>
-
-<section>
-  <div class="wrap">
-    <div class="eyebrow">05 — Features</div>
-    <h2>What you <em>get</em></h2>
-    <div class="feat">
-      <div><i>⚡</i><h3>Instant key</h3><p>No checkpoints, no countdown. One press and it's yours.</p></div>
-      <div><i>🔗</i><h3>One loader</h3><p>Identical link for every game — no more hoarding ten scripts.</p></div>
-      <div><i>🖼️</i><h3>Real game icons</h3><p>KV asset first, CDN second, emoji last. The icon always matches the game.</p></div>
-      <div><i>🔒</i><h3>HWID lock</h3><p>Keys bind to the first device, so leaks stay harmless.</p></div>
-      <div><i>🛡️</i><h3>Auto-retry</h3><p>Failed claims queue up and retry after a reload.</p></div>
-      <div><i>💾</i><h3>Config memory</h3><p>Sliders and toggles restore automatically next session.</p></div>
-    </div>
+    <p class="dim" style="font-size:13px;margin-top:12px">The loader detects the place, pulls the matching module from the registry, and builds the interface. Unsupported places get universal mode.</p>
   </div>
 </section>
 
 <section id="faq">
   <div class="wrap">
-    <div class="eyebrow">06 — FAQ</div>
+    <div class="eyebrow">03 — FAQ</div>
     <h2>Questions, <em>answered</em></h2>
-    <div style="margin-top:22px">
-      <details><summary>Where do the icons come from?</summary><p>The Worker's KV store first, then the repo's <span class="mono">assets/</span> folder, then Roblox's CDN, then an emoji.</p></details>
-      <details><summary>My game isn't on the list?</summary><p>Universal mode still runs: speed, jump, fly, ESP, noclip, fullbright, rejoin, server hop, anti-AFK.</p></details>
-      <details><summary>Key refused or button greyed out?</summary><p>Open Status. Greyed out means the API is unreachable — the banner tells you exactly why and how long to wait.</p></details>
-      <details><summary>Can one key run on two devices?</summary><p>It binds to one HWID. Grab a fresh key when you switch device.</p></details>
-    </div>
+    <details><summary>Why are some features "best effort"?</summary><p>They click a button by its text or read a folder by its name. When a developer renames either, the module stops until the registry is updated. Verified features do not depend on names.</p></details>
+    <details><summary>My game is not listed</summary><p>Universal mode still runs: speed, jump, fly, ESP, noclip, fullbright, rejoin, server hop, anti-AFK.</p></details>
+    <details><summary>Key refused?</summary><p>Keys bind to one device. Grab a fresh key after switching device, and check the timer for expiry.</p></details>
+    <details><summary>Can I hide the interface?</summary><p>Yes. The topbar button, the floating bubble and RightShift all toggle it.</p></details>
   </div>
 </section>
 </main>
 
-<footer class="wrap">
-  <span class="mono">····</span>
-  <span>Nebula Hub</span>
-  <span id="ver2" class="dim"></span>
-</footer>
+<footer class="wrap"><span class="mono">····</span><span>Nebula Hub</span><span class="dim" id="ver2"></span></footer>
 
 <div class="modal" id="admin">
   <div class="panel">
     <h3>Admin</h3>
     <p class="dim" style="font-size:12px;margin:6px 0 12px">Bearer token, kept in this tab only.</p>
     <input id="aTok" placeholder="ADMIN_TOKEN" type="password">
-    <div class="row">
-      <button class="btn" id="aGen">Generate</button>
-      <button class="btn ghost" id="aStats">Stats</button>
-    </div>
-    <div class="row">
-      <input id="aIconId" placeholder="icon id, e.g. bloxfruits" style="flex:1">
-      <button class="btn ghost" id="aIcon">Upload</button>
-    </div>
+    <div class="row"><button class="btn" id="aGen">Generate 10</button><button class="btn ghost" id="aStats">Stats</button></div>
+    <div class="row"><input id="aIconId" placeholder="icon id, e.g. bloxfruits" style="flex:1"><button class="btn ghost" id="aIcon">Upload</button></div>
     <input type="file" id="aFile" accept="image/png" style="margin-top:10px">
     <div class="out" id="aOut"></div>
     <div class="row"><button class="btn ghost" id="aClose">Close</button></div>
   </div>
 </div>
-
 <div class="toast" id="toast"></div>
 
 <script>
@@ -332,287 +175,141 @@ const CFG = {
   LOADER: "https://test.sharpscrutal.workers.dev/loader.lua",
   CDN: pid => `https://www.roblox.com/asset-thumbnail/image?assetId=${pid}&width=420&height=420&format=png`,
   GAMES: [
-    { id:"sniperarena", pid:13557707560, emoji:"🎯", name:"Sniper Arena", desc:"Aimbot · ESP · Hitbox", cat:"br", tags:["Battle Royale","Aim"],
-      fx:"Aimbot with smoothing, FOV ring, wall check, hitbox expander, no recoil, ammo refill." },
-    { id:"bedwars", pid:6872265039, emoji:"🛏️", name:"BedWars", desc:"Scaffold · Reach · Aura", cat:"br", tags:["Battle Royale","PvP"],
-      fx:"Auto scaffold, reach, killaura, bed breaker, player ESP, no fall." },
-    { id:"zombieattack", pid:12448937508, emoji:"🧟", name:"Zombie Attack", desc:"Auto kill · Multi dmg", cat:"br", tags:["Survival"],
-      fx:"Auto kill, damage multiplier, zombie ESP, infinite jump, auto revive." },
-    { id:"rivals", pid:17621369855, emoji:"🔫", name:"Rivals", desc:"Silent aim · ESP", cat:"shoot", tags:["Shooter"],
-      fx:"Silent aim, aim assist, hitbox expander, no recoil, ESP with distance." },
-    { id:"arsenal", pid:286090429, emoji:"🎖️", name:"Arsenal", desc:"Aim · ESP · Walls", cat:"shoot", tags:["Shooter"],
-      fx:"Aim assist, player ESP, wall check, infinite ammo, no recoil." },
-    { id:"murdermystery", pid:142823291, emoji:"🔪", name:"Murder Mystery 2", desc:"Role ESP · Coin", cat:"shoot", tags:["Shooter"],
-      fx:"Role ESP (murderer/sheriff), coin farm, auto shoot murderer, item pickup." },
-    { id:"doors", pid:6516141723, emoji:"🚪", name:"Doors", desc:"Room ESP · Skip", cat:"grind", tags:["Horror"],
-      fx:"Room and door ESP, entity warning, speed boost, auto interact." },
-    { id:"solsrng", pid:15532962292, emoji:"🎲", name:"Sol's RNG", desc:"Auto roll · Craft", cat:"grind", tags:["RNG"],
-      fx:"Auto roll, auto craft, auto use potions, biome notifier, sniper filter." },
-    { id:"growagarden", pid:126884695634066, emoji:"🌱", name:"Grow a Garden", desc:"Auto plant · Harvest", cat:"grind", tags:["Tycoon"],
-      fx:"Auto plant, auto harvest, auto sell, seed ESP, auto water." },
-    { id:"stealabrainrot", pid:109983668079237, emoji:"🧠", name:"Steal a Brainrot", desc:"Auto steal · Cash", cat:"grind", tags:["Tycoon"],
-      fx:"Auto steal, auto collect cash, base ESP, auto lock, speed boost." },
-    { id:"tds", pid:3260590327, emoji:"🛡️", name:"Tower Defense Sim", desc:"Auto place · Cash", cat:"grind", tags:["Strategy"],
-      fx:"Auto place towers, cash farm, wave skip, enemy ESP, auto upgrade." },
-    { id:"adoptme", pid:920587237, emoji:"🐶", name:"Adopt Me", desc:"Auto task · Trade", cat:"grind", tags:["Life"],
-      fx:"Auto task, auto feed, pet ESP, trade notifier, speed boost." },
-    { id:"fisch", pid:16732694052, emoji:"🎣", name:"Fisch", desc:"Auto fish · Catch", cat:"grind", tags:["Fishing"],
-      fx:"Auto cast, auto reel, instant catch, fish ESP, money farm." },
-    { id:"bloxfruits", pid:2753915549, emoji:"🍎", name:"Blox Fruits", desc:"Farm · Sniper · TP", cat:"grind", tags:["Grinding"],
-      fx:"Auto farm level, auto Haki, fruit sniper, chest ESP, island teleports." },
-    { id:"petsim99", pid:8737899170, emoji:"🐾", name:"Pet Sim 99", desc:"Hatch · Dig · Rebirth", cat:"grind", tags:["Grinding"],
-      fx:"Auto hatch, auto dig, auto chest, auto click, breakables ESP, auto rebirth." },
-    { id:"bluelock", pid:18691926863, emoji:"⚽", name:"Blue Lock Rivals", desc:"Goal · Magnet · Aim", cat:"grind", tags:["Sports"],
-      fx:"Auto goal, ball magnet, aim assist, auto ability, stamina boost." },
-    { id:"universal", pid:0, emoji:"🌐", name:"Any other game", desc:"Universal mode", cat:"all", tags:["Fallback"],
-      fx:"Speed, jump, fly, ESP, noclip, fullbright, rejoin, server hop, anti-AFK." }
+    { id:"sniperarena", pid:13557707560, emoji:"🎯", name:"Sniper Arena", level:"deep",
+      fx:[["Aimbot","v"],["Target Bone","v"],["Aimbot FOV","v"],["Smoothing","v"],["Prediction","b"],["Wall Check","v"],["Hitbox Expander","b"],["ESP","v"],["ESP Health","v"],["No Recoil","b"]] },
+    { id:"bedwars", pid:6872265039, emoji:"🛏️", name:"BedWars", level:"deep",
+      fx:[["Scaffold","b"],["Scaffold Rate","b"],["Killaura","v"],["Aura Range","v"],["Team Check","v"],["Bed ESP","b"],["ESP","v"],["No Fall","b"]] },
+    { id:"bloxfruits", pid:2753915549, emoji:"🍎", name:"Blox Fruits", level:"deep",
+      fx:[["Auto Farm","b"],["Farm Range","b"],["Mob Filter","b"],["Fast Attack","b"],["Auto Haki","b"],["Auto Chest","b"],["ESP","v"]] },
+    { id:"zombieattack", pid:12448937508, emoji:"🧟", name:"Zombie Attack", level:"mixed",
+      fx:[["Auto Kill","b"],["ESP","v"],["Infinite Jump","v"]] },
+    { id:"rivals", pid:17621369855, emoji:"🔫", name:"Rivals", level:"mixed",
+      fx:[["Silent Aim","b"],["Aim FOV","v"],["Hitbox Expander","b"],["ESP","v"]] },
+    { id:"arsenal", pid:286090429, emoji:"🎖️", name:"Arsenal", level:"mixed",
+      fx:[["Aim Assist","v"],["Aim FOV","v"],["Wall Check","v"],["ESP","v"]] },
+    { id:"murdermystery", pid:142823291, emoji:"🔪", name:"Murder Mystery 2", level:"mixed",
+      fx:[["Role ESP","b"],["ESP","v"],["Collect Coins","b"]] },
+    { id:"doors", pid:6516141723, emoji:"🚪", name:"Doors", level:"mixed",
+      fx:[["Speed Boost","v"],["Auto Interact","v"]] },
+    { id:"solsrng", pid:15532962292, emoji:"🎲", name:"Sol's RNG", level:"thin",
+      fx:[["Auto Roll","b"],["Auto Potions","b"]] },
+    { id:"growagarden", pid:126884695634066, emoji:"🌱", name:"Grow a Garden", level:"thin",
+      fx:[["Auto Plant","b"],["Auto Harvest","b"],["Auto Sell","b"],["Speed Boost","v"]] },
+    { id:"stealabrainrot", pid:109983668079237, emoji:"🧠", name:"Steal a Brainrot", level:"thin",
+      fx:[["Auto Steal","b"],["Auto Cash","b"],["Speed Boost","v"]] },
+    { id:"tds", pid:3260590327, emoji:"🛡️", name:"Tower Defense Sim", level:"thin",
+      fx:[["Auto Place","b"],["Auto Upgrade","b"]] },
+    { id:"adoptme", pid:920587237, emoji:"🐶", name:"Adopt Me", level:"thin",
+      fx:[["Auto Task","b"],["Auto Feed","b"],["Speed Boost","v"]] },
+    { id:"fisch", pid:16732694052, emoji:"🎣", name:"Fisch", level:"thin",
+      fx:[["Auto Cast","b"],["Auto Reel","b"],["Speed Boost","v"]] },
+    { id:"petsim99", pid:8737899170, emoji:"🐾", name:"Pet Sim 99", level:"thin",
+      fx:[["Auto Click","v"],["Auto Hatch","b"],["Auto Dig","b"],["Auto Rebirth","b"]] },
+    { id:"bluelock", pid:18691926863, emoji:"⚽", name:"Blue Lock Rivals", level:"thin",
+      fx:[["Auto Goal","b"],["Ball Magnet","b"],["Aim Assist","v"]] },
+    { id:"universal", pid:0, emoji:"🌐", name:"Any other game", level:"mixed",
+      fx:[["Speed / Jump","v"],["Fly","v"],["Noclip","v"],["ESP","v"],["Fullbright","v"],["Anti-AFK","v"]] }
   ]
 };
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const LS = { key: "nk_v9", theme: "nk_theme" };
+const LEVEL = { deep: ["Deep support", "deep"], mixed: ["Mixed", "mixed"], thin: ["Thin", "thin"] };
 
-const $ = s => document.querySelector(s);
-const sleep = ms => new Promise(r => setTimeout(r, ms));
-const LS = { key: "nk_v8", fav: "nk_fav", theme: "nk_theme" };
-
-let S = { key: "", exp: 0, pending: false, fav: [] };
-try {
-  const raw = JSON.parse(localStorage.getItem(LS.key) || "{}");
-  S.key = raw.key || ""; S.exp = raw.exp || 0;
-  S.fav = JSON.parse(localStorage.getItem(LS.fav) || "[]");
-} catch {}
+let S = { key: "", exp: 0 };
+try { const raw = JSON.parse(localStorage.getItem(LS.key) || "{}"); S.key = raw.key || ""; S.exp = raw.exp || 0; } catch {}
 if (S.exp && Date.now() > S.exp) { S.key = ""; S.exp = 0; }
-let apiDown = false, filter = "all";
 
-function save() {
-  localStorage.setItem(LS.key, JSON.stringify({ key: S.key, exp: S.exp }));
-  localStorage.setItem(LS.fav, JSON.stringify(S.fav));
+const save = () => localStorage.setItem(LS.key, JSON.stringify(S));
+function toast(m) { const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), 1800); }
+function banner(m) { const b = $("#banner"); b.textContent = m; b.classList.toggle("on", !!m); }
+
+async function api(path, body) {
+  const r = await fetch(CFG.API + path, { method: body ? "POST" : "GET", headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(d.error || ("HTTP " + r.status)); e.status = r.status; e.retryAfter = +(r.headers.get("Retry-After") || 0); throw e; }
+  return d;
 }
 
-function toast(msg) {
-  const t = $("#toast"); t.textContent = msg; t.classList.add("on");
-  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), 1900);
-}
-function banner(msg) {
-  const b = $("#banner");
-  if (!msg) { b.classList.remove("on"); b.textContent = ""; return; }
-  b.textContent = msg; b.classList.add("on");
-}
+const loader = () => [
+  `getgenv().NebulaKey="${S.key}"`,
+  `local src = game:HttpGet("${CFG.LOADER}")`,
+  `local fn, err = loadstring(src)`,
+  `if not fn then return warn("[Nebula] " .. tostring(err)) end`,
+  `fn()`
+].join("\n");
 
-async function api(path, body, opt = {}) {
-  const tries = opt.tries ?? 3;
-  let last;
-  for (let i = 0; i < tries; i++) {
-    let r;
-    try {
-      r = await fetch(CFG.API + path, {
-        method: body ? "POST" : "GET",
-        headers: { "Content-Type": "application/json" },
-        body: body ? JSON.stringify(body) : undefined
-      });
-    } catch {
-      last = new Error("Worker unreachable");
-      await sleep(700 * (i + 1));
-      continue;
-    }
-    const data = await r.json().catch(() => ({}));
-    if (r.ok) return data;
-    const err = new Error(data.error || ("HTTP " + r.status));
-    err.status = r.status; err.retryAfter = +(r.headers.get("Retry-After") || 0);
-    if ((r.status === 429 || r.status >= 500) && i < tries - 1) {
-      await sleep(Math.min(err.retryAfter || 1, 6) * 1000); last = err; continue;
-    }
-    throw err;
-  }
-  throw last;
-}
-
-function loader() {
-  return [
-    `getgenv().NebulaKey="${S.key}"`,
-    `local src = game:HttpGet("${CFG.LOADER}")`,
-    `local fn, err = loadstring(src)`,
-    `if not fn then return warn("[Nebula] " .. tostring(err) .. " (" .. #src .. " bytes)") end`,
-    `fn()`
-  ].join("\n");
-}
-
-function showKey() {
-  $("#keyOut").textContent = S.key || "····-····-····-····";
-  $("#snippet").value = S.key ? loader() : "";
-}
-
+function showKey() { $("#keyOut").textContent = S.key || "····-····-····-····"; $("#snippet").value = S.key ? loader() : ""; }
 function tick() {
   if (!S.exp) { $("#cd").textContent = "--:--:--"; return; }
   const left = Math.max(0, S.exp - Date.now());
-  const h = String(Math.floor(left / 3600000)).padStart(2, "0");
-  const m = String(Math.floor(left / 60000) % 60).padStart(2, "0");
-  const s = String(Math.floor(left / 1000) % 60).padStart(2, "0");
-  $("#cd").textContent = left ? `${h}:${m}:${s}` : "expired";
+  const p = n => String(n).padStart(2, "0");
+  $("#cd").textContent = left ? `${p(Math.floor(left / 3600000))}:${p(Math.floor(left / 60000) % 60)}:${p(Math.floor(left / 1000) % 60)}` : "expired";
   if (!left) { S.key = ""; S.exp = 0; save(); showKey(); }
 }
 setInterval(tick, 1000);
 
 async function copy(text, label) {
   if (!text) return toast("Nothing to copy");
-  try { await navigator.clipboard.writeText(text); }
-  catch {
-    const t = document.createElement("textarea");
-    t.value = text; document.body.appendChild(t); t.select();
-    document.execCommand("copy"); t.remove();
-  }
+  try { await navigator.clipboard.writeText(text); } catch {}
   toast(label + " copied");
 }
-
 $("#getKey").onclick = async () => {
   const b = $("#getKey"); b.disabled = true; banner("");
   try {
-    const r = await api("/api/claim", {}, { tries: 3 });
-    S.key = r.key; S.exp = r.expiresAt; S.pending = false; save(); showKey(); tick();
-    toast("Key issued");
+    const r = await api("/api/claim", {});
+    S.key = r.key; S.exp = r.expiresAt; save(); showKey(); tick(); toast("Key issued");
   } catch (e) {
-    if (e.status === 429) {
-      banner(`Rate limited. Wait ${e.retryAfter || 30}s, then press again.`);
-    } else {
-      S.pending = true; save();
-      banner(e.message + " — queued, it retries automatically when you reload.");
-    }
+    banner(e.status === 429 ? `Rate limited. Wait ${e.retryAfter || 30}s.` : e.message);
     b.disabled = false;
   }
 };
 $("#copyKey").onclick = () => copy(S.key, "Key");
 $("#copySnip").onclick = () => copy($("#snippet").value, "Loader");
-$("#recheck").onclick = () => { health(); toast("Rechecked"); };
-
-async function ping(url, key) {
-  const t0 = performance.now();
-  try {
-    const r = await fetch(url, { cache: "no-store" });
-    const ms = Math.round(performance.now() - t0);
-    const st = r.ok ? "ok" : (r.status === 429 ? "warn" : "bad");
-    $("#b" + key).textContent = st === "ok" ? "Operational" : st === "warn" ? "Throttled" : "Down";
-    $("#b" + key).className = "state " + st;
-    $("#h" + key).textContent = ms + "ms";
-    return r.ok;
-  } catch {
-    $("#b" + key).textContent = "Down";
-    $("#b" + key).className = "state bad";
-    $("#h" + key).textContent = "";
-    return false;
-  }
-}
-
-async function health() {
-  $("#statusAge").textContent = " · refreshing";
-  const a = await ping(CFG.API + "/api/health", "Api");
-  const kv = await ping(CFG.API + "/api/health", "Kv");
-  const ld = await ping(CFG.LOADER, "Loader");
-  const ic = await ping(CFG.API + "/assets/bloxfruits.png", "Icon");
-  try {
-    const v = await (await fetch(CFG.API + "/api/version", { cache: "no-store" })).json();
-    if (v.version) { $("#ver").textContent = CFG.GAMES.length; $("#ver2").textContent = "v" + v.version; }
-  } catch {}
-  apiDown = !a;
-  const btn = $("#getKey");
-  if (apiDown) {
-    btn.disabled = true;
-    banner("API is down — the button unlocks itself once health returns.");
-  } else {
-    if (!S.key) { btn.disabled = false; banner(""); }
-    if (S.pending && !S.key) { S.pending = false; save(); btn.click(); }
-  }
-  $("#statusAge").textContent = " · " + new Date().toLocaleTimeString();
-  return { a, kv, ld, ic };
-}
-
-function wireIcons(scope) {
-  scope.querySelectorAll("img[data-pid]").forEach(img => {
-    img.addEventListener("error", () => {
-      const step = +(img.dataset.step || 0);
-      if (step === 0) { img.dataset.step = "1"; img.src = CFG.CDN(img.dataset.pid); }
-      else img.remove();
-    });
-  });
-}
 
 function render() {
   const q = $("#q").value.trim().toLowerCase();
-  const list = CFG.GAMES.filter(g => {
-    if (filter === "fav" && !S.fav.includes(g.id)) return false;
-    if (filter !== "all" && filter !== "fav" && g.cat !== filter) return false;
-    if (!q) return true;
-    return (g.name + " " + g.desc + " " + g.tags.join(" ")).toLowerCase().includes(q);
-  });
-  const grid = $("#games");
-  grid.innerHTML = list.map(g => {
-    const icon = g.pid
-      ? `<img src="assets/${g.id}.png" data-pid="${g.pid}" alt="${g.name} icon" loading="lazy"><span>${g.emoji}</span>`
-      : `<span>${g.emoji}</span>`;
-    const fav = S.fav.includes(g.id) ? "on" : "";
+  $("#games").innerHTML = CFG.GAMES.filter(g => !q || g.name.toLowerCase().includes(q)).map(g => {
+    const [label, cls] = LEVEL[g.level];
+    const icon = g.pid ? `<img src="assets/${g.id}.png" data-pid="${g.pid}" alt="${g.name}" loading="lazy">` : `<span>${g.emoji}</span>`;
     return `<article class="gcard">
-      <div class="gtop">
-        <div class="gicon">${icon}</div>
-        <div><div class="gname">${g.name}</div><div class="gdesc">${g.desc}</div></div>
-        <button class="fav ${fav}" data-fav="${g.id}" title="Favourite">★</button>
-      </div>
-      <p class="dim" style="font-size:12px">${g.fx}</p>
-      <div class="tags"><span class="status">Supported</span>${g.tags.map(t => `<span class="tag">${t}</span>`).join("")}</div>
+      <div class="gtop"><div class="gicon">${icon}</div><div><div class="gname">${g.name}</div><div class="gdesc">${g.fx.length} features</div></div></div>
+      <span class="state ${cls}">${label}</span>
+      <ul class="flist">${g.fx.map(([n, s]) => `<li><span>${n}</span><span class="${s}">${s === "v" ? "verified" : "best effort"}</span></li>`).join("")}</ul>
     </article>`;
   }).join("");
-  wireIcons(grid);
-  grid.querySelectorAll("[data-fav]").forEach(b => b.onclick = () => {
-    const id = b.dataset.fav;
-    S.fav = S.fav.includes(id) ? S.fav.filter(x => x !== id) : [...S.fav, id];
-    save(); render();
-  });
+  $$("#games .gcard").forEach(c => c.onclick = () => c.classList.toggle("open"));
+  $$("#games img[data-pid]").forEach(img => img.onerror = () => { img.dataset.n = (img.dataset.n || 0) | 0; if (!img.dataset.n) { img.dataset.n = 1; img.src = CFG.CDN(img.dataset.pid); } else img.remove(); });
 }
-
-$("#chips").innerHTML = [
-  ["all", "All"], ["br", "Battle Royale"], ["shoot", "Shooter"], ["grind", "Grinding"],
-  ["fav", "★ Favourites"]
-].map(([k, label]) => `<button class="chip${k === "all" ? " on" : ""}" data-cat="${k}">${label}</button>`).join("");
-$("#chips").querySelectorAll("[data-cat]").forEach(c => c.onclick = () => {
-  filter = c.dataset.cat;
-  $("#chips").querySelectorAll(".chip").forEach(x => x.classList.toggle("on", x === c));
-  render();
-});
 $("#q").oninput = render;
-
-$("#thumbs").innerHTML = CFG.GAMES.slice(0, 6).map(g =>
-  `<img src="assets/${g.id}.png" data-pid="${g.pid}" alt="${g.name}" loading="lazy">`).join("");
-wireIcons($("#thumbs"));
-
+$("#chips").innerHTML = [["all","All"],["deep","Deep"],["mixed","Mixed"],["thin","Thin"]]
+  .map(([k, l], i) => `<button class="chip${i ? "" : " on"}" data-l="${k}">${l}</button>`).join("");
+$$("#chips .chip").forEach(c => c.onclick = () => {
+  $$("#chips .chip").forEach(x => x.classList.toggle("on", x === c));
+  const l = c.dataset.l;
+  $$("#games .gcard").forEach((card, i) => {
+    card.style.display = l === "all" || CFG.GAMES.filter(g => !$("#q").value || g.name.toLowerCase().includes($("#q").value.toLowerCase()))[i]?.level === l ? "" : "none";
+  });
+});
 $("#theme").onclick = () => {
   const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-  document.documentElement.dataset.theme = next;
-  localStorage.setItem(LS.theme, next);
+  document.documentElement.dataset.theme = next; localStorage.setItem(LS.theme, next);
 };
 document.documentElement.dataset.theme = localStorage.getItem(LS.theme) || "dark";
 
-/* ---------- admin ---------- */
 const adm = { tok: sessionStorage.getItem("nk_adm") || "" };
-function adminOut(v) { $("#aOut").textContent = typeof v === "string" ? v : JSON.stringify(v, null, 2); }
-function adminReq(path, body) {
-  return fetch(CFG.API + path, {
-    method: body ? "POST" : "GET",
-    headers: { "Content-Type": "application/json", Authorization: "Bearer " + adm.tok },
-    body: body ? JSON.stringify(body) : undefined
-  }).then(async r => {
-    const d = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(d.error || ("HTTP " + r.status));
-    return d;
-  });
-}
+const adminOut = v => $("#aOut").textContent = typeof v === "string" ? v : JSON.stringify(v, null, 2);
+const adminReq = (path, body) => fetch(CFG.API + path, {
+  method: body ? "POST" : "GET",
+  headers: { "Content-Type": "application/json", Authorization: "Bearer " + adm.tok },
+  body: body ? JSON.stringify(body) : undefined
+}).then(async r => { const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || ("HTTP " + r.status)); return d; });
+
 $("#aTok").value = adm.tok;
 $("#aTok").oninput = e => { adm.tok = e.target.value.trim(); sessionStorage.setItem("nk_adm", adm.tok); };
-$("#aGen").onclick = async () => {
-  try { const d = await adminReq("/api/admin/generate", { count: 10 }); adminOut(d.keys.join("\n")); }
-  catch (e) { adminOut(e.message); }
-};
-$("#aStats").onclick = async () => {
-  try { adminOut(await adminReq("/api/admin/stats")); } catch (e) { adminOut(e.message); }
-};
+$("#aGen").onclick = async () => { try { adminOut((await adminReq("/api/admin/generate", { count: 10 })).keys.join("\n")); } catch (e) { adminOut(e.message); } };
+$("#aStats").onclick = async () => { try { adminOut(await adminReq("/api/admin/stats")); } catch (e) { adminOut(e.message); } };
 $("#aIcon").onclick = async () => {
-  const id = $("#aIconId").value.trim().toLowerCase();
-  const f = $("#aFile").files[0];
+  const id = $("#aIconId").value.trim().toLowerCase(), f = $("#aFile").files[0];
   if (!id || !f) return adminOut("Need an id and a PNG");
   try {
     const r = await fetch(CFG.API + "/api/admin/icon?id=" + encodeURIComponent(id), {
@@ -628,10 +325,9 @@ addEventListener("keydown", e => {
   if (e.key === "Escape") $("#admin").classList.remove("on");
 });
 
-/* ---------- boot ---------- */
 $("#howSnip").textContent = `getgenv().NebulaKey = "YOUR-KEY"\nloadstring(game:HttpGet("${CFG.LOADER}"))()`;
-showKey(); tick(); render(); health();
-setInterval(() => { if (!document.hidden) health(); }, 45000);
+$("#ver").textContent = CFG.GAMES.length - 1;
+showKey(); tick(); render();
 </script>
 </body>
 </html>
