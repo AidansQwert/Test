@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "test",
+  "name": "KAYS",
   "main": "worker.js",
   "compatibility_date": "2025-02-04",
   "observability": { "enabled": true },
