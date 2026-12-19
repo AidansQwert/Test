@@ -1,7 +1,8 @@
 /**
- * Nebula Keys API v6.3 — Cloudflare Worker
+ * Nebula Keys API v7.0 — Cloudflare Worker
  * Binding: KV | Secret: ADMIN_TOKEN | Optional: TURNSTILE_SECRET
- * POST /api/claim issues a key immediately. /ui.lua serves the interface library.
+ * POST /api/claim issues a key immediately.
+ * /loader.lua, /ui.lua and /registry.lua serve assets on the loader bucket.
  */
 
 const CORS = {
@@ -12,7 +13,7 @@ const CORS = {
 };
 
 const REPO_RAW = "https://raw.githubusercontent.com/AidansQwert/Test/main/";
-const VERSION = "6.3";
+const VERSION = "7.0";
 const KEY_TTL = 60 * 60 * 24;
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
@@ -91,7 +92,7 @@ async function verifyTurnstile(env, token, ip) {
 
 const isAdmin = (req, env) => env.ADMIN_TOKEN && req.headers.get("Authorization") === "Bearer " + env.ADMIN_TOKEN;
 
-/** KV -> repo. Returns null when the file does not exist, so callers can chain fallbacks. */
+/** KV -> repo. Returns null when the file is absent so callers can chain fallbacks. */
 async function serveFile(req, env, kvKey, file, type, ttl) {
   const cache = caches.default;
   const hit = await cache.match(req);
@@ -123,12 +124,11 @@ async function handle(req, env) {
     return json({ ok: kv === "ok", kv, latencyMs: Date.now() - t0, version: VERSION, ts: Date.now() });
   }
   if (p === "/api/version") {
-    const kvLoader = !!(await env.KV.get("loader"));
-    const kvUi = !!(await env.KV.get("ui"));
-    return json({ version: VERSION, loaderSource: kvLoader ? "kv" : "repo", uiSource: kvUi ? "kv" : "repo", ts: Date.now() });
+    const src = async key => (await env.KV.get(key)) ? "kv" : "repo";
+    return json({ version: VERSION, loaderSource: await src("loader"), uiSource: await src("ui"),
+      registrySource: await src("registry"), ts: Date.now() });
   }
 
-  // --- static page ---
   if (p === "/" || p === "/index.html") {
     const g = await guard(env, "asset", ip);
     if (g) return limited(g);
@@ -137,20 +137,18 @@ async function handle(req, env) {
     return text("index.html missing from repo", 500);
   }
 
-  // counted but never blocked: a 429 JSON body makes loadstring return nil
-  if (p === "/loader.lua") {
-    await guard(env, "loader", ip);
-    const res = await serveFile(req, env, "loader", "loader.lua", "text/plain; charset=utf-8", 300);
-    if (res) return res;
-    return text("-- loader.lua missing from repo", 500);
-  }
-
-  // interface library, same handling as the loader
-  if (p === "/ui.lua") {
-    await guard(env, "loader", ip);
-    const res = await serveFile(req, env, "ui", "lib/nebula-ui.lua", "text/plain; charset=utf-8", 300);
-    if (res) return res;
-    return text("-- lib/nebula-ui.lua missing from repo", 500);
+  // loader-bucket assets: counted but never blocked, a 429 body breaks loadstring
+  for (const [route, kvKey, file, type] of [
+    ["/loader.lua", "loader", "loader.lua", "text/plain; charset=utf-8"],
+    ["/ui.lua", "ui", "lib/nebula-ui.lua", "text/plain; charset=utf-8"],
+    ["/registry.lua", "registry", "lib/registry.lua", "text/plain; charset=utf-8"]
+  ]) {
+    if (p === route) {
+      await guard(env, "loader", ip);
+      const res = await serveFile(req, env, kvKey, file, type, 300);
+      if (res) return res;
+      return text("-- " + file + " missing from repo", 500);
+    }
   }
 
   if (p.startsWith("/assets/")) {
@@ -162,7 +160,6 @@ async function handle(req, env) {
     const res = await serveFile(req, env, "icon:" + id, "assets/" + name, "image/png", 86400);
     if (res) return res;
 
-    // repo has no assets/ dir: proxy the Roblox thumbnail instead of 404ing
     const pid = ICON_PID[id];
     if (pid) {
       const redirect = new Response(null, {
@@ -236,22 +233,19 @@ async function handle(req, env) {
     return json({ active, bound, expired, sampled: list.keys.length, truncated: !!list.cursor });
   }
 
-  if (p === "/api/admin/loader" && req.method === "POST") {
-    if (!isAdmin(req, env)) return json({ error: "Unauthorized" }, 401);
-    const body = await req.text();
-    if (!body || body.length < 200) return json({ error: "Body too short" }, 400);
-    await env.KV.put("loader", body);
-    await caches.default.delete(new URL("/loader.lua", url).toString());
-    return json({ ok: true, bytes: body.length, version: VERSION });
-  }
-
-  if (p === "/api/admin/ui" && req.method === "POST") {
-    if (!isAdmin(req, env)) return json({ error: "Unauthorized" }, 401);
-    const body = await req.text();
-    if (!body || body.length < 200) return json({ error: "Body too short" }, 400);
-    await env.KV.put("ui", body);
-    await caches.default.delete(new URL("/ui.lua", url).toString());
-    return json({ ok: true, bytes: body.length, version: VERSION });
+  for (const [route, kvKey, target] of [
+    ["/api/admin/loader", "loader", "/loader.lua"],
+    ["/api/admin/ui", "ui", "/ui.lua"],
+    ["/api/admin/registry", "registry", "/registry.lua"]
+  ]) {
+    if (p === route && req.method === "POST") {
+      if (!isAdmin(req, env)) return json({ error: "Unauthorized" }, 401);
+      const body = await req.text();
+      if (!body || body.length < 200) return json({ error: "Body too short" }, 400);
+      await env.KV.put(kvKey, body);
+      await caches.default.delete(new URL(target, url).toString());
+      return json({ ok: true, bytes: body.length, version: VERSION });
+    }
   }
 
   if (p === "/api/admin/icon" && req.method === "POST") {
@@ -271,7 +265,6 @@ async function handle(req, env) {
     return json({ ids: list.keys.map(k => k.name.slice(5)), truncated: !!list.cursor });
   }
 
-  // API paths stay JSON; everything else gets the page instead of a dead end
   if (p.startsWith("/api/")) return json({ error: "Not found" }, 404);
   const g = await guard(env, "asset", ip);
   if (g) return limited(g);
