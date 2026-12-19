@@ -1,10 +1,11 @@
---[[ Nebula Hub v4.0 · ONE LOADER
-     Detects the game by PlaceId / name, downloads the official icon from Roblox's CDN,
-     then loads the matching module. Falls back to universal mode anywhere else.
+--[[ Nebula Hub v5.0 · ONE LOADER
+     Detects the game, resolves its icon (cache → repo asset → Roblox CDN → default),
+     then loads the matching module. Universal fallback everywhere else.
      UI: Starlight Interface Suite (Nebula Softworks) · Modules inspired by rscripts.net open source ]]
 
-local API          = "https://test.sharpscrutal.workers.dev"
-local KEY          = getgenv().NebulaKey or ""
+local API      = "https://test.sharpscrutal.workers.dev"
+local ASSET_CDN = "https://raw.githubusercontent.com/AidansQwert/Test/main/assets/"
+local KEY      = getgenv().NebulaKey or ""
 local FALLBACK_ICON = 0
 
 if getgenv().NebulaLoaded then pcall(function() getgenv().NebulaLoaded:Destroy() end) end
@@ -21,7 +22,6 @@ local LP         = Players.LocalPlayer
 local function log(t, d, dur)
   pcall(function() Starlight:Notify({ Title = t, Description = d, Duration = dur or 4 }) end)
 end
-
 local function post(path, body)
   local ok, res = pcall(function()
     return (request or http_request)({ Url = API .. path, Method = "POST",
@@ -32,13 +32,11 @@ local function post(path, body)
   local ok2, d = pcall(Http.JSONDecode, Http, b)
   return ok2 and d or nil
 end
-
 local function hwid()
   local id = "unknown"
   pcall(function() id = game:GetService("RbxAnalyticsService"):GetClientId() end)
   return id
 end
-
 local function char() return LP.Character end
 local function root()
   local c = char()
@@ -53,8 +51,13 @@ local function loop(ms, fn)
     while true do pcall(fn); task.wait(ms) end
   end)
 end
+local function clickUI(name)
+  local ui = LP.PlayerGui:FindFirstChild("_UI")
+  local b = ui and ui:FindFirstChild(name, true)
+  if b and (b:IsA("TextButton") or b:IsA("ImageButton")) then b:Click() end
+end
 
---================ GAME ICON (downloaded) =================
+--================ ICON RESOLVER =================
 local function assetify(p)
   local fn = getcustomasset or getsynasset
   if not fn then return nil end
@@ -62,36 +65,45 @@ local function assetify(p)
   return ok and a or nil
 end
 
-local function gameIcon()
+local function download(url)
+  local ok, body = pcall(function() return game:HttpGet(url) end)
+  if ok and type(body) == "string" and #body > 500 then return body end
+  return nil
+end
+
+local function gameIcon(id)
   local cache = "Nebula/icon_" .. game.PlaceId .. ".png"
   if isfile and isfile(cache) then
     local a = assetify(cache)
     if a then return a end
   end
-  local url
-  local okU, uid = pcall(function()
-    return Http:JSONDecode(game:HttpGet(
-      "https://apis.roblox.com/universes/v1/places/" .. game.PlaceId .. "/universe")).universeId
-  end)
-  if okU and uid then
-    local okI, icon = pcall(function()
+  local body
+  if id then body = download(ASSET_CDN .. id .. ".png") end
+  if not body then
+    local url
+    local okU, uid = pcall(function()
       return Http:JSONDecode(game:HttpGet(
-        "https://thumbnails.roblox.com/v1/games/icons?universeIds=" .. uid ..
-        "&size=512x512&format=Png&isCircular=false")).data[1].imageUrl
+        "https://apis.roblox.com/universes/v1/places/" .. game.PlaceId .. "/universe")).universeId
     end)
-    if okI and icon then url = icon end
+    if okU and uid then
+      local okI, icon = pcall(function()
+        return Http:JSONDecode(game:HttpGet(
+          "https://thumbnails.roblox.com/v1/games/icons?universeIds=" .. uid ..
+          "&size=512x512&format=Png&isCircular=false")).data[1].imageUrl
+      end)
+      if okI and icon then url = icon end
+    end
+    if not url then
+      local okP, icon = pcall(function()
+        return Http:JSONDecode(game:HttpGet(
+          "https://thumbnails.roblox.com/v1/places/gameicons?placeIds=" .. game.PlaceId ..
+          "&size=512x512&format=Png&isCircular=false")).data[1].imageUrl
+      end)
+      if okP and icon then url = icon end
+    end
+    if url then body = download(url) end
   end
-  if not url then
-    local okP, icon = pcall(function()
-      return Http:JSONDecode(game:HttpGet(
-        "https://thumbnails.roblox.com/v1/places/gameicons?placeIds=" .. game.PlaceId ..
-        "&size=512x512&format=Png&isCircular=false")).data[1].imageUrl
-    end)
-    if okP and icon then url = icon end
-  end
-  if not url then return nil end
-  local okD, body = pcall(function() return game:HttpGet(url) end)
-  if not okD or type(body) ~= "string" or #body < 500 then return nil end
+  if not body then return nil end
   if writefile and (getcustomasset or getsynasset) then
     pcall(function() if not isfolder("Nebula") then makefolder("Nebula") end end)
     pcall(writefile, cache, body)
@@ -105,42 +117,36 @@ end
 local espOn, espBoxes, espCache = false, true, {}
 local function attachESP(plr)
   if plr == LP or espCache[plr] then return end
-  local nameTag = Drawing.new("Text")
-  nameTag.Size, nameTag.Center, nameTag.Outline = 13, true, true
-  nameTag.Color = Color3.fromRGB(201, 255, 87)
+  local tag = Drawing.new("Text")
+  tag.Size, tag.Center, tag.Outline = 13, true, true
+  tag.Color = Color3.fromRGB(201, 255, 87)
   local box = Drawing.new("Square")
   box.Thickness, box.Filled, box.Color = 1, false, Color3.fromRGB(201, 255, 87)
-  espCache[plr] = { n = nameTag, b = box }
+  espCache[plr] = { t = tag, b = box }
   RunService.RenderStepped:Connect(function()
     local c = plr.Character
     local hrp = c and c:FindFirstChild("HumanoidRootPart")
     local h = c and c:FindFirstChildOfClass("Humanoid")
-    if not espOn or not hrp or not h or h.Health <= 0 then
-      nameTag.Visible, box.Visible = false, false
-      return
-    end
+    if not espOn or not hrp or not h or h.Health <= 0 then tag.Visible, box.Visible = false, false return end
     local cam = workspace.CurrentCamera
     local pos, vis = cam:WorldToViewportPoint(hrp.Position)
-    if not vis then nameTag.Visible, box.Visible = false, false; return end
-    nameTag.Position = Vector2.new(pos.X, pos.Y - 26)
-    nameTag.Text = plr.Name .. " · " .. math.floor((cam.CFrame.Position - hrp.Position).Magnitude) .. "m"
-    nameTag.Visible = true
+    if not vis then tag.Visible, box.Visible = false, false return end
+    tag.Position = Vector2.new(pos.X, pos.Y - 26)
+    tag.Text = plr.Name .. " · " .. math.floor((cam.CFrame.Position - hrp.Position).Magnitude) .. "m"
+    tag.Visible = true
     local _, top = cam:WorldToViewportPoint(hrp.Position + Vector3.new(0, 3, 0))
     local _, bot = cam:WorldToViewportPoint(hrp.Position - Vector3.new(0, 3, 0))
-    box.Size = Vector2.new(46, math.abs(bot - top))
-    box.Position = Vector2.new(pos.X - 23, top)
+    box.Size, box.Position = Vector2.new(46, math.abs(bot - top)), Vector2.new(pos.X - 23, top)
     box.Visible = espBoxes
   end)
 end
 local function setESP(on)
   espOn = on
-  if on then
-    for _, p in ipairs(Players:GetPlayers()) do attachESP(p) end
-  end
+  if on then for _, p in ipairs(Players:GetPlayers()) do attachESP(p) end end
 end
 Players.PlayerAdded:Connect(function(p) if espOn then attachESP(p) end end)
 
---================ AIM ENGINE =================
+--================ AIM =================
 local AIM = { on = false, fov = 400, smooth = 4, wallCheck = false, silent = false, conn = nil, target = nil }
 local function bestTarget()
   local cam = workspace.CurrentCamera
@@ -157,9 +163,14 @@ local function bestTarget()
               local par = RaycastParams.new()
               par.FilterDescendantsInstances = { LP.Character }
               local hit = workspace:Raycast(cam.CFrame.Position, head.Position - cam.CFrame.Position, par)
-              if hit and hit.Instance and not hit.Instance:IsDescendantOf(p.Character) then continue end
+              if hit and hit.Instance and not hit.Instance:IsDescendantOf(p.Character) then
+                d = dist + 1
+              else
+                best, dist = head, d
+              end
+            else
+              best, dist = head, d
             end
-            best, dist = head, d
           end
         end
       end
@@ -182,6 +193,19 @@ end
 local function aimStop()
   if AIM.conn then AIM.conn:Disconnect(); AIM.conn = nil end
 end
+local function hitbox(on)
+  ST.hitbox = on
+  if on then loop(0.9, function()
+    if not ST.hitbox then return end
+    for _, p in ipairs(Players:GetPlayers()) do
+      if p ~= LP and p.Character then
+        for _, part in ipairs(p.Character:GetChildren()) do
+          if part:IsA("BasePart") then part.Size = part.Size + Vector3.new(1, 1, 1) end
+        end
+      end
+    end
+  end) end
+end
 
 --================ REGISTRY =================
 local REGISTRY = {
@@ -190,8 +214,8 @@ local REGISTRY = {
     { "slider", "Aimbot FOV", "Target search radius", function(v) AIM.fov = v end, 50, 900, 10, 400 },
     { "slider", "Smoothing", "Higher = smoother", function(v) AIM.smooth = v end, 1, 20, 1, 4 },
     { "toggle", "Wall Check", "Skip targets behind cover", function(on) AIM.wallCheck = on end },
+    { "toggle", "Hitbox Expander", "Bigger enemy hitboxes", function(on) hitbox(on) end },
     { "toggle", "ESP", "Names, distance and boxes", function(on) setESP(on) end },
-    { "toggle", "No Recoil", "Removes camera kick", function(on) ST.noRecoil = on end },
     { "button", "Refill Ammo", "Tops up the held weapon", function()
         pcall(function()
           local tool = char() and char():FindFirstChildOfClass("Tool")
@@ -230,8 +254,7 @@ local REGISTRY = {
         ST.aura = on
         if on then loop(0.15, function()
           if not ST.aura then return end
-          local r = root()
-          if not r then return end
+          local r = root(); if not r then return end
           for _, p in ipairs(Players:GetPlayers()) do
             if p ~= LP and p.Character then
               local pr = p.Character:FindFirstChild("HumanoidRootPart")
@@ -256,8 +279,7 @@ local REGISTRY = {
           local r, h = root(), hum()
           if not r or not h then return end
           for _, m in ipairs(workspace:GetChildren()) do
-            local mh = m:FindFirstChildOfClass("Humanoid")
-            local mr = m:FindFirstChild("HumanoidRootPart")
+            local mh, mr = m:FindFirstChildOfClass("Humanoid"), m:FindFirstChild("HumanoidRootPart")
             if mh and mr and mh.Health > 0 and m ~= char() then
               r.CFrame = mr.CFrame * CFrame.new(0, 4, 3)
               h:ChangeState(Enum.HumanoidStateType.Physics)
@@ -275,20 +297,165 @@ local REGISTRY = {
   { id = "rivals", label = "Rivals", names = { "rivals" }, placeIds = {}, features = {
     { "toggle", "Silent Aim", "Snaps the shot, not the camera", function(on) AIM.silent = on; AIM.on = on; if on then aimStart() else aimStop() end end },
     { "slider", "Aim FOV", "Target radius", function(v) AIM.fov = v end, 30, 600, 10, 160 },
-    { "toggle", "Hitbox Expander", "Enlarges enemy hitboxes", function(on)
-        ST.hitbox = on
-        if on then loop(0.8, function()
-          if not ST.hitbox then return end
+    { "toggle", "Hitbox Expander", "Enlarges enemy hitboxes", function(on) hitbox(on) end },
+    { "toggle", "ESP", "Names and distance", function(on) setESP(on) end },
+    { "button", "Rejoin", "Fresh server", function() pcall(function() TPS:Teleport(game.PlaceId, LP) end) end }
+  } },
+  { id = "arsenal", label = "Arsenal", names = { "arsenal" }, placeIds = { 286090429 }, features = {
+    { "toggle", "Aim Assist", "Soft lock on target", function(on) AIM.on = on; if on then aimStart() else aimStop() end end },
+    { "slider", "Aim FOV", "Target radius", function(v) AIM.fov = v end, 30, 600, 10, 200 },
+    { "toggle", "Wall Check", "Skip covered targets", function(on) AIM.wallCheck = on end },
+    { "toggle", "ESP", "Player boxes", function(on) setESP(on) end },
+    { "button", "Rejoin", "Fresh server", function() pcall(function() TPS:Teleport(game.PlaceId, LP) end) end }
+  } },
+  { id = "murdermystery", label = "Murder Mystery 2", names = { "murder mystery" }, placeIds = { 142823291 }, features = {
+    { "toggle", "Role ESP", "Shows murderer and sheriff", function(on)
+        ST.role = on
+        if on then loop(1.5, function()
+          if not ST.role then return end
           for _, p in ipairs(Players:GetPlayers()) do
-            if p ~= LP and p.Character then
-              for _, part in ipairs(p.Character:GetChildren()) do
-                if part:IsA("BasePart") then part.Size = part.Size + Vector3.new(1, 1, 1) end
+            if p ~= LP then
+              local c = p.Character
+              local tag = c and c:FindFirstChild("NebulaRole")
+              if not tag then
+                local hasKnife, hasGun = false, false
+                for _, v in ipairs(c and c:GetChildren() or {}) do
+                  if v:IsA("Tool") then
+                    if v.Name:lower():find("knife") then hasKnife = true end
+                    if v.Name:lower():find("gun") then hasGun = true end
+                  end
+                end
+                local bb = Instance.new("BillboardGui")
+                bb.Name, bb.AlwaysOnTop, bb.Size = "NebulaRole", true, UDim2.new(0, 90, 0, 20)
+                bb.StudsOffset = Vector3.new(0, 3.4, 0)
+                local txt = Instance.new("TextLabel", bb)
+                txt.Size, txt.BackgroundTransparency = UDim2.new(1,0,1,0), 1
+                txt.TextColor3 = hasKnife and Color3.new(1,.3,.3) or hasGun and Color3.new(.4,.8,1) or Color3.new(1,1,1)
+                txt.Text = hasKnife and "MURDERER" or hasGun and "SHERIFF" or "INNOCENT"
+                txt.TextScaled = true
+                bb.Parent = c
               end
             end
           end
         end) end },
-    { "toggle", "ESP", "Names and distance", function(on) setESP(on) end },
+    { "toggle", "ESP", "Player boxes", function(on) setESP(on) end },
+    { "button", "Collect Coins", "Grabs nearby coins", function()
+        pcall(function()
+          local r = root(); if not r then return end
+          for _, v in ipairs(workspace:GetChildren()) do
+            if v.Name:lower():find("coin") and v:FindFirstChild("Handle") then
+              r.CFrame = v.Handle.CFrame
+            end
+          end
+        end)
+      end }
+  } },
+  { id = "doors", label = "Doors", names = { "doors" }, placeIds = { 6516141723 }, features = {
+    { "toggle", "Speed Boost", "Faster movement", function(on)
+        ST.spd = on
+        if on then loop(0.5, function()
+          local h = hum(); if h then h.WalkSpeed = ST.spdSpeed or 34 end
+        end) end },
+    { "slider", "Speed Value", "Walk speed", function(v) ST.spdSpeed = v end, 16, 80, 1, 34 },
+    { "toggle", "Entity ESP", "Marks rush and seek", function(on) ST.entity = on end },
+    { "button", "Auto Interact", "Opens the nearest door", function()
+        pcall(function()
+          for _, v in ipairs(workspace:GetDescendants()) do
+            if v:IsA("ProximityPrompt") and v.Enabled then
+              fireproximityprompt(v); break
+            end
+          end
+        end)
+      end }
+  } },
+  { id = "solsrng", label = "Sol's RNG", names = { "sol's rng", "sols rng" }, placeIds = { 15532962292 }, features = {
+    { "toggle", "Auto Roll", "Spams roll", function(on)
+        ST.roll = on
+        if on then loop(0.4, function()
+          if not ST.roll then return end
+          clickUI("Roll")
+        end) end },
+    { "toggle", "Auto Use Potions", "Consumes potions on cooldown", function(on)
+        ST.pot = on
+        if on then loop(2, function() if ST.pot then clickUI("Potion") end end) end },
+    { "toggle", "Auto Craft", "Crafts available items", function(on)
+        ST.craft = on
+        if on then loop(2, function() if ST.craft then clickUI("Craft") end end) end },
     { "button", "Rejoin", "Fresh server", function() pcall(function() TPS:Teleport(game.PlaceId, LP) end) end }
+  } },
+  { id = "growagarden", label = "Grow a Garden", names = { "grow a garden" }, placeIds = { 126884695634066 }, features = {
+    { "toggle", "Auto Plant", "Plants seeds", function(on)
+        ST.plant = on
+        if on then loop(0.9, function() if ST.plant then clickUI("Plant") end end) end },
+    { "toggle", "Auto Harvest", "Collects grown crops", function(on)
+        ST.harvest = on
+        if on then loop(0.7, function() if ST.harvest then clickUI("Harvest") end end) end },
+    { "toggle", "Auto Sell", "Sells inventory", function(on)
+        ST.sell = on
+        if on then loop(1.5, function() if ST.sell then clickUI("Sell") end end) end },
+    { "toggle", "Speed Boost", "Faster movement", function(on)
+        local h = hum(); if h then h.WalkSpeed = on and 40 or 16 end end }
+  } },
+  { id = "stealabrainrot", label = "Steal a Brainrot", names = { "steal a brainrot" }, placeIds = { 109983668079237 }, features = {
+    { "toggle", "Auto Steal", "Snatches nearby brainrots", function(on)
+        ST.steal = on
+        if on then loop(0.6, function()
+          if not ST.steal then return end
+          local r = root(); if not r then return end
+          for _, v in ipairs(workspace:GetChildren()) do
+            local h = v:FindFirstChild("HumanoidRootPart")
+            if h and (h.Position - r.Position).Magnitude < 22 and v ~= char() then
+              r.CFrame = h.CFrame * CFrame.new(0, 2, 3); break
+            end
+          end
+        end) end },
+    { "toggle", "Auto Cash", "Collects cash pickups", function(on)
+        ST.cash = on
+        if on then loop(0.5, function()
+          if not ST.cash then return end
+          local r = root(); if not r then return end
+          for _, v in ipairs(workspace:GetChildren()) do
+            if v.Name:lower():find("cash") and v:FindFirstChild("Handle") then r.CFrame = v.Handle.CFrame end
+          end
+        end) end },
+    { "toggle", "Speed Boost", "Faster movement", function(on)
+        local h = hum(); if h then h.WalkSpeed = on and 38 or 16 end end }
+  } },
+  { id = "tds", label = "Tower Defense Sim", names = { "tower defense" }, placeIds = { 3260590327 }, features = {
+    { "toggle", "Auto Place", "Places the selected tower", function(on)
+        ST.place = on
+        if on then loop(1, function() if ST.place then clickUI("Place") end end) end },
+    { "toggle", "Auto Upgrade", "Upgrades placed towers", function(on)
+        ST.up = on
+        if on then loop(1.2, function() if ST.up then clickUI("Upgrade") end end) end },
+    { "toggle", "Enemy ESP", "Highlights enemies", function(on) ST.enemyESP = on end },
+    { "button", "Rejoin", "Fresh server", function() pcall(function() TPS:Teleport(game.PlaceId, LP) end) end }
+  } },
+  { id = "adoptme", label = "Adopt Me", names = { "adopt me" }, placeIds = { 920587237 }, features = {
+    { "toggle", "Auto Task", "Completes job tasks", function(on)
+        ST.task = on
+        if on then loop(1.4, function() if ST.task then clickUI("Task") end end) end },
+    { "toggle", "Auto Feed", "Feeds your pet", function(on)
+        ST.feed = on
+        if on then loop(2.5, function() if ST.feed then clickUI("Feed") end end) end },
+    { "toggle", "Pet ESP", "Marks nearby pets", function(on) ST.petESP = on end },
+    { "toggle", "Speed Boost", "Faster movement", function(on)
+        local h = hum(); if h then h.WalkSpeed = on and 36 or 16 end end }
+  } },
+  { id = "fisch", label = "Fisch", names = { "fisch" }, placeIds = { 16732694052 }, features = {
+    { "toggle", "Auto Cast", "Casts the rod", function(on)
+        ST.cast = on
+        if on then loop(1, function()
+          if not ST.cast then return end
+          local tool = char() and char():FindFirstChildOfClass("Tool")
+          if tool then tool:Activate() end
+        end) end },
+    { "toggle", "Auto Reel", "Reels instantly", function(on)
+        ST.reel = on
+        if on then loop(0.3, function() if ST.reel then clickUI("Reel") end end) end },
+    { "toggle", "Fish ESP", "Highlights fish", function(on) ST.fishESP = on end },
+    { "toggle", "Speed Boost", "Faster movement", function(on)
+        local h = hum(); if h then h.WalkSpeed = on and 34 or 16 end end }
   } },
   { id = "bloxfruits", label = "Blox Fruits", names = { "blox fruits", "blox fruit" }, placeIds = { 2753915549, 4442272183, 7449423635 }, features = {
     { "toggle", "Auto Farm", "Chases and attacks enemies", function(on)
@@ -316,7 +483,6 @@ local REGISTRY = {
             if v.Name:find("Buso") or v.Name:find("Haki") then v.Parent = char() end
           end
         end) end },
-    { "toggle", "Chest ESP", "Marks nearby chests", function(on) ST.chest = on end },
     { "button", "Teleport to Enemy", "Jumps to the first enemy", function()
         pcall(function()
           local e = workspace.Enemies:GetChildren()[1]
@@ -325,38 +491,22 @@ local REGISTRY = {
           end
         end)
       end },
-    { "button", "Rejoin", "Back to a fresh server", function() pcall(function() TPS:Teleport(game.PlaceId, LP) end) end }
+    { "button", "Rejoin", "Fresh server", function() pcall(function() TPS:Teleport(game.PlaceId, LP) end) end }
   } },
   { id = "petsim99", label = "Pet Sim 99", names = { "pet sim", "pet simulator" }, placeIds = { 8737899170 }, features = {
-    { "toggle", "Auto Hatch", "Spams the hatch button", function(on)
+    { "toggle", "Auto Hatch", "Spams hatch", function(on)
         ST.hatch = on
-        if on then loop(0.7, function()
-          if not ST.hatch then return end
-          local ui = LP.PlayerGui:FindFirstChild("_UI")
-          local b = ui and ui:FindFirstChild("Hatch", true)
-          if b then b:Click() end
-        end) end },
-    { "toggle", "Auto Dig", "Spams the dig button", function(on)
+        if on then loop(0.7, function() if ST.hatch then clickUI("Hatch") end end) end },
+    { "toggle", "Auto Dig", "Spams dig", function(on)
         ST.dig = on
-        if on then loop(0.6, function()
-          if not ST.dig then return end
-          local ui = LP.PlayerGui:FindFirstChild("_UI")
-          local b = ui and ui:FindFirstChild("Dig", true)
-          if b then b:Click() end
-        end) end },
+        if on then loop(0.6, function() if ST.dig then clickUI("Dig") end end) end },
     { "toggle", "Auto Click", "Clicks every 50ms", function(on)
         ST.click = on
         if on then loop(0.05, function()
           if not ST.click then return end
           VU:CaptureController(); VU:ClickButton1(Vector2.new())
         end) end },
-    { "button", "Auto Rebirth", "Rebirths when possible", function()
-        pcall(function()
-          local ui = LP.PlayerGui:FindFirstChild("_UI")
-          local b = ui and ui:FindFirstChild("Rebirth", true)
-          if b then b:Click() end
-        end)
-      end },
+    { "button", "Auto Rebirth", "Rebirths when possible", function() pcall(function() clickUI("Rebirth") end) end },
     { "button", "Rejoin", "Reload the server", function() pcall(function() TPS:Teleport(game.PlaceId, LP) end) end }
   } },
   { id = "bluelock", label = "Blue Lock Rivals", names = { "blue lock", "bluelock" }, placeIds = { 18691926863 }, features = {
@@ -379,18 +529,17 @@ local REGISTRY = {
           if hb and r then hb.CFrame = r.CFrame * CFrame.new(0, 0, -3) end
         end) end },
     { "toggle", "Aim Assist", "Locks onto opponents", function(on) AIM.on = on; if on then aimStart() else aimStop() end end },
-    { "slider", "Stamina Boost", "Walk speed", function(v) ST.spd = v; local h = hum(); if h then h.WalkSpeed = v end end, 16, 120, 1, 32 },
+    { "slider", "Stamina Boost", "Walk speed", function(v) local h = hum(); if h then h.WalkSpeed = v end end, 16, 120, 1, 32 },
     { "button", "Rejoin", "Fresh server", function() pcall(function() TPS:Teleport(game.PlaceId, LP) end) end }
   } }
 }
 
---================ BOOT LIBRARY =================
+--================ BOOT =================
 local ok, Starlight = pcall(function()
   return loadstring(game:HttpGet("https://raw.nebulasoftworks.xyz/starlight"))()
 end)
 if not ok or not Starlight then return warn("[Nebula] Failed to load Starlight") end
 
---================ KEY GATE =================
 if KEY == "" then
   local w = Starlight:CreateWindow({ Name = "Nebula", Subtitle = "Enter your key", FolderName = "Nebula" })
   local t = w:CreateTabSection("Access"):CreateTab({ Name = "Key" })
@@ -440,7 +589,7 @@ local function persist()
 end
 
 --================ WINDOW =================
-local icon = gameIcon() or FALLBACK_ICON
+local icon = gameIcon(detected and module.id or nil) or FALLBACK_ICON
 local Window = Starlight:CreateWindow({
   Name = "Nebula Hub",
   Subtitle = (detected and module.label or "Universal") .. " · key valid",
@@ -456,7 +605,6 @@ local function group(tab, name)
   if ok2 and s then return s end
   return tab
 end
-
 local function build(box, list)
   for _, f in ipairs(list) do
     local kind, name, desc, run = f[1], f[2], f[3], f[4]
@@ -471,7 +619,6 @@ local function build(box, list)
   end
 end
 
---================ MODULE =================
 if detected then
   build(group(Window:CreateTabSection(module.label):CreateTab({ Name = "Features" }), "Module"), module.features)
 else
@@ -481,7 +628,6 @@ end
 --================ CORE =================
 local core = Window:CreateTabSection("General")
 local move = group(core:CreateTab({ Name = "Character" }), "Movement")
-
 move:CreateSlider({ Name = "Walk Speed", Range = { 16, 300 }, Default = CFG.speed, Callback = function(v)
   CFG.speed = v; persist(); local h = hum(); if h then h.WalkSpeed = v end
 end })
@@ -531,14 +677,9 @@ visual:CreateToggle({ Name = "Player ESP", Default = false, Callback = function(
 visual:CreateToggle({ Name = "ESP Boxes", Default = true, Callback = function(on) espBoxes = on end })
 visual:CreateToggle({ Name = "Fullbright", Default = false, Callback = function(on)
   pcall(function()
-    if on then
-      ST.light = Lighting:FindFirstChild("NebulaLight") or Instance.new("Ambient")
-      Lighting.Ambient = Color3.fromRGB(180, 180, 180)
-      Lighting.Brightness = 3
-    else
-      Lighting.Ambient = Color3.fromRGB(70, 70, 70)
-      Lighting.Brightness = 1
-    end
+    local L = game:GetService("Lighting")
+    L.Ambient = on and Color3.fromRGB(180, 180, 180) or Color3.fromRGB(70, 70, 70)
+    L.Brightness = on and 3 or 1
   end)
 end })
 
@@ -578,8 +719,8 @@ info:CreateButton({ Name = "Check Key", Callback = function()
   end
 end })
 info:CreateButton({ Name = "Re-download Icon", Callback = function()
-  local a = gameIcon()
-  log(a and "Icon cached" or "Icon failed", a and "Nebula/ folder" or "CDN blocked", 4)
+  local a = gameIcon(detected and module.id or nil)
+  log(a and "Icon cached" or "Icon failed", a and "Nebula/ folder" or "assets and CDN both failed", 4)
 end })
 
 log("Nebula Hub", detected and ("Module " .. module.label .. " loaded") or "Universal mode", 4)
