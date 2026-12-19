@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@600&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#07080d;--ink:#f4f6fa;--mu:#858b9e;--line:rgba(255,255,255,.1);--pane:rgba(255,255,255,.035);
---acid:#c9ff57;--acid2:#7de84f;--serif:'Instrument Serif',Georgia,serif;--mono:'JetBrains Mono',monospace}
+--acid:#c9ff57;--acid2:#7de84f;--serif:'Instrument Serif',Georgia,serif;--mono:'JetBrains Mono',monospace;--bad:#ff6b81;--warn:#ffc857}
 html[data-theme="light"]{--bg:#f7f8fc;--ink:#0b0d16;--mu:#5b6276;--line:rgba(10,12,24,.13);--pane:rgba(255,255,255,.85);--acid:#5aa300;--acid2:#488800}
 *{margin:0;box-sizing:border-box}
 body{background:var(--bg);color:var(--ink);font-family:Inter,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
@@ -60,6 +60,10 @@ padding:16px;box-shadow:0 40px 80px -40px #000,inset 0 1px 0 rgba(255,255,255,.1
 .ring b{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--mono);font-size:22px}
 .lw-f{display:flex;gap:7px}
 .lw-f .b{flex:1;padding:10px;font-size:12px}
+.banner{margin-top:12px;font-size:11.5px;line-height:1.5;padding:9px 11px;border-radius:9px;display:none}
+.banner.show{display:block}
+.banner.err{background:rgba(255,107,129,.1);border:1px solid rgba(255,107,129,.4);color:#ffb3bd}
+.banner.warn{background:rgba(255,200,87,.1);border:1px solid rgba(255,200,87,.4);color:#ffdd9a}
 .strip{display:flex;gap:8px;margin-top:34px;flex-wrap:wrap;align-items:center}
 .strip small{font-size:10.5px;color:var(--mu);letter-spacing:.1em;text-transform:uppercase;margin-right:4px}
 .lg{width:34px;height:34px;border-radius:9px;overflow:hidden;border:1px solid var(--line);background:#101219;display:grid;place-items:center;font-size:15px;flex:0 0 34px}
@@ -82,18 +86,16 @@ h2 i{font-family:var(--serif);font-style:italic;font-weight:400;color:var(--mu)}
 .g{border:1px solid var(--line);border-radius:14px;padding:13px;background:var(--pane);transition:.18s;position:relative;overflow:hidden}
 .g:hover{border-color:rgba(201,255,87,.45);transform:translateY(-2px);background:rgba(201,255,87,.05)}
 .g.hide{display:none}
-.g::after{content:'';position:absolute;inset:0;background:radial-gradient(140px 90px at 100% 0,rgba(201,255,87,.16),transparent);opacity:0;transition:.2s;pointer-events:none}
-.g:hover::after{opacity:1}
 .gt{display:flex;gap:10px;align-items:center;margin-bottom:10px;position:relative;z-index:1}
-.gl{width:42px;height:42px;border-radius:11px;overflow:hidden;background:#12141c;border:1px solid var(--line);display:grid;place-items:center;font-size:18px;flex:0 0 42px;box-shadow:0 4px 14px -6px #000}
+.gl{width:42px;height:42px;border-radius:11px;overflow:hidden;background:#12141c;border:1px solid var(--line);display:grid;place-items:center;font-size:18px;flex:0 0 42px}
 .gl img{width:100%;height:100%;object-fit:cover}
 .gl img+span{display:none}
 .g h3{font-size:12.8px;font-weight:600}
 .g small{font-size:10.5px;color:var(--mu);display:block;margin-top:2px}
-.tt{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:10px;position:relative;z-index:1}
+.tt{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:10px}
 .t{font-size:9.5px;padding:2px 6px;border-radius:4px;background:rgba(109,75,255,.18);color:#c4b4ff;border:1px solid rgba(109,75,255,.26)}
-.fx{font-size:10.5px;color:var(--mu);line-height:1.5;margin-bottom:11px;position:relative;z-index:1;min-height:30px}
-.g .b{width:100%;padding:9px;font-size:11.5px;position:relative;z-index:1}
+.fx{font-size:10.5px;color:var(--mu);line-height:1.5;margin-bottom:11px;min-height:30px}
+.g .b{width:100%;padding:9px;font-size:11.5px}
 .fav{position:absolute;top:9px;right:9px;z-index:2;width:23px;height:23px;border-radius:6px;border:1px solid var(--line);
 background:rgba(0,0,0,.45);color:var(--mu);cursor:pointer;font-size:11px;display:grid;place-items:center}
 .fav.on{color:#0a1105;background:var(--acid);border-color:var(--acid)}
@@ -116,8 +118,12 @@ background:rgba(0,0,0,.45);color:var(--mu);cursor:pointer;font-size:11px;display
 .svc{border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-top:20px}
 .sv{display:flex;justify-content:space-between;align-items:center;padding:13px 15px;border-bottom:1px solid var(--line);font-size:12.5px}
 .sv:last-child{border:0}
-.sv b{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;display:flex;align-items:center;gap:6px;color:#5ce08a}
-.sv b::before{content:'';width:5px;height:5px;border-radius:50%;background:#5ce08a;box-shadow:0 0 7px #5ce08a}
+.sv b{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;display:flex;align-items:center;gap:6px;color:var(--mu)}
+.sv b::before{content:'';width:5px;height:5px;border-radius:50%;background:currentColor}
+.sv b.ok{color:#5ce08a}
+.sv b.warn{color:var(--warn)}
+.sv b.bad{color:var(--bad)}
+.sv small{color:var(--mu);font-size:10.5px}
 .ft{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));margin-top:20px}
 .fc{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--pane)}
 .fc em{font-style:normal;font-size:17px;display:block;margin-bottom:10px}
@@ -137,7 +143,7 @@ footer b{color:var(--ink)}
 .kr b{color:var(--acid);font-family:var(--mono)}
 code.k{display:block;font-family:var(--mono);font-size:15px;letter-spacing:.14em;background:rgba(0,0,0,.5);border:1px solid var(--line);border-radius:9px;padding:12px;text-align:center;color:#d9ff9e;overflow:hidden;white-space:nowrap}
 .toast{position:fixed;left:50%;bottom:84px;transform:translate(-50%,150%);background:#12141f;border:1px solid var(--line);color:#fff;
-padding:11px 18px;border-radius:11px;font-size:12.5px;transition:.28s;z-index:99}
+padding:11px 18px;border-radius:11px;font-size:12.5px;transition:.28s;z-index:99;max-width:90vw}
 .toast.show{transform:translate(-50%,0)}
 .toast.bad{border-color:rgba(255,107,129,.55)}
 .dock{position:fixed;left:50%;bottom:14px;transform:translate(-50%,150%);width:calc(100% - 32px);max-width:520px;
@@ -170,7 +176,7 @@ textarea{min-height:90px;font-family:var(--mono)}
 <div class="w">
   <div class="hero">
     <div>
-      <div class="eb"><span class="dt"></span>One loader · <span id="gc">17</span> games · v5.0</div>
+      <div class="eb"><span class="dt"></span>One loader · <span id="gc">17</span> games · v<span id="ver">5.2</span></div>
       <h1>Load once.<br>The script knows<br><i>your game.</i></h1>
       <p>One link, one key. The script reads the PlaceId, loads the game's own icon, and opens the matching module — you pick nothing.</p>
       <div class="cta"><a class="b bm" href="#key">Get a Key</a><a class="b bo" href="#hub">Browse Scripts</a></div>
@@ -180,13 +186,14 @@ textarea{min-height:90px;font-family:var(--mono)}
       <div class="lw-h"><span id="cpLbl">Checkpoint 1/3</span><b><span class="dt"></span>Live</b></div>
       <div class="ring">
         <svg width="104" height="104"><circle class="rb" cx="52" cy="52" r="46"/><circle class="rf" id="rf" cx="52" cy="52" r="46"/></svg>
-        <b id="tm">08</b>
+        <b id="tm">--</b>
       </div>
       <p style="font-size:11.5px;color:var(--mu);text-align:center;margin-bottom:12px" id="cpDsc">Open the link, wait for the timer, then continue.</p>
       <div class="lw-f"><button class="b bo" id="opn">Open</button><button class="b bm" id="nxt" disabled>Continue</button></div>
       <div style="display:flex;align-items:center;gap:9px;font-size:11.5px;color:var(--mu);border-top:1px solid var(--line);margin-top:12px;padding-top:11px">
         <span id="bx" style="width:15px;height:15px;border:1px solid #4a5064;border-radius:4px;display:grid;place-items:center;font-size:9px;color:var(--acid);cursor:pointer"></span> Not a robot
       </div>
+      <div class="banner" id="banner"></div>
     </div>
   </div>
 
@@ -228,28 +235,29 @@ textarea{min-height:90px;font-family:var(--mono)}
       <div class="s3"><b>STEP 03</b><h4>Execute in game</h4><p>The script reads the PlaceId, loads the game icon, and opens the right module.</p></div>
     </div>
     <div class="code"><button class="b bo" id="codeCopy">Copy</button><pre id="codeBox">getgenv().NebulaKey = "YOUR-KEY"
-loadstring(game:HttpGet("https://YOUR-CDN.workers.dev/loader.lua"))()</pre></div>
+loadstring(game:HttpGet("https://test.sharpscrutal.workers.dev/loader.lua"))()</pre></div>
   </section>
 
   <section id="log" class="rev">
     <div class="num">03 — CHANGELOG</div>
-    <h2>New in <i>v5.0</i></h2>
+    <h2>New in <i>v5.2</i></h2>
     <div class="tl">
-      <div class="tl-r"><span class="vp">v5.0</span><div><h4>17 modules, local icons, hardened API</h4><p>Nine new games, icon fallback chain (local → CDN → emoji), and a tuned rate limiter with lockouts.</p></div></div>
-      <div class="tl-r"><span class="vp">v4.0</span><div><h4>Deeper per-game modules</h4><p>Aimbot smoothing, wall checks, hitbox expander, scaffold, ball magnet and more.</p></div></div>
-      <div class="tl-r"><span class="vp">v3.2</span><div><h4>Automatic game icons</h4><p>The script pulls the official Roblox thumbnail for the window title.</p></div></div>
+      <div class="tl-r"><span class="vp">v5.2</span><div><h4>Key flow reliability + live status</h4><p>Retries with Retry-After, session resync, looser server gap, per-route health board, version endpoint, icons served from KV.</p></div></div>
+      <div class="tl-r"><span class="vp">v5.0</span><div><h4>17 modules</h4><p>Nine new games and an icon fallback chain.</p></div></div>
+      <div class="tl-r"><span class="vp">v4.0</span><div><h4>Deeper modules</h4><p>Aimbot smoothing, wall checks, hitbox expander, scaffold, ball magnet.</p></div></div>
     </div>
   </section>
 
   <section id="status" class="rev">
     <div class="num">04 — STATUS</div>
-    <h2>Service <i>health</i></h2>
+    <h2>Service <i>health</i> <small id="statusAge" style="font-size:11px;color:var(--mu);font-family:var(--mono)"></small></h2>
     <div class="svc">
-      <div class="sv"><span>Key API</span><b>Operational</b></div>
-      <div class="sv"><span>Loader CDN</span><b>Operational</b></div>
-      <div class="sv"><span>Icon assets</span><b>Operational</b></div>
-      <div class="sv"><span>Verification</span><b>Operational</b></div>
+      <div class="sv"><span>Key API <small id="hApi"></small></span><b id="bApi">checking…</b></div>
+      <div class="sv"><span>KV store <small id="hKv"></small></span><b id="bKv">checking…</b></div>
+      <div class="sv"><span>Loader <small id="hLoader"></small></span><b id="bLoader">checking…</b></div>
+      <div class="sv"><span>Icons <small id="hIcon"></small></span><b id="bIcon">checking…</b></div>
     </div>
+    <button class="b bo" style="margin-top:12px" id="recheck">Re-check now</button>
   </section>
 
   <section class="rev">
@@ -257,10 +265,10 @@ loadstring(game:HttpGet("https://YOUR-CDN.workers.dev/loader.lua"))()</pre></div
     <h2>What you <i>get</i></h2>
     <div class="ft">
       <div class="fc"><em>🔗</em><h4>One loader</h4><p>Identical link for every game — no more hoarding ten scripts.</p></div>
-      <div class="fc"><em>🖼️</em><h4>Real game icons</h4><p>Local asset first, CDN second, emoji last. The icon always matches the game.</p></div>
+      <div class="fc"><em>🖼️</em><h4>Real game icons</h4><p>KV asset first, CDN second, emoji last. The icon always matches the game.</p></div>
       <div class="fc"><em>⭐</em><h4>Favourites</h4><p>Pin the games you use and they float to the top every visit.</p></div>
       <div class="fc"><em>🔒</em><h4>HWID lock</h4><p>Keys bind to the first device, so leaks stay harmless.</p></div>
-      <div class="fc"><em>🛡️</em><h4>Rate limiting</h4><p>Per-route buckets, abuse lockouts and Retry-After headers.</p></div>
+      <div class="fc"><em>🛡️</em><h4>Auto-retry</h4><p>429 and 425 responses retry on their own using Retry-After.</p></div>
       <div class="fc"><em>💾</em><h4>Config memory</h4><p>Sliders and toggles restore automatically next session.</p></div>
     </div>
   </section>
@@ -269,14 +277,14 @@ loadstring(game:HttpGet("https://YOUR-CDN.workers.dev/loader.lua"))()</pre></div
     <div class="num">06 — FAQ</div>
     <h2>Questions, <i>answered</i></h2>
     <div style="margin-top:8px">
-      <details open><summary>Where do the icons come from?</summary><p>First from the repo's own <code>assets/</code> folder, then from Roblox's thumbnail CDN, then an emoji. No manual asset IDs.</p></details>
+      <details open><summary>Where do the icons come from?</summary><p>The Worker's KV store first, then the repo's <code>assets/</code> folder, then Roblox's CDN, then an emoji. No manual asset IDs.</p></details>
       <details><summary>My game isn't on the list?</summary><p>Universal mode still runs: speed, jump, fly, ESP, noclip, fullbright, rejoin, server hop, anti-AFK.</p></details>
+      <details><summary>Key stuck or refused?</summary><p>Open Status. If any row is red, the Worker is down — the banner above the button tells you exactly what failed and how long to wait.</p></details>
       <details><summary>Can one key run on two devices?</summary><p>It binds to one HWID. Grab a fresh key when you switch device.</p></details>
-      <details><summary>Do the modules hook the game directly?</summary><p>They drive existing RemoteEvents and UI buttons, so they survive most game updates without patching.</p></details>
     </div>
   </section>
 
-  <footer><b>Nebula</b> — UI by Starlight Interface Suite (Nebula Softworks) · Module sources inspired by rscripts.net open-source releases</footer>
+  <footer><b>Nebula</b> · loader v<span id="ver2">5.2</span> — UI by Starlight Interface Suite (Nebula Softworks) · Module sources inspired by rscripts.net open-source releases</footer>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -286,17 +294,20 @@ loadstring(game:HttpGet("https://YOUR-CDN.workers.dev/loader.lua"))()</pre></div
   <h3 style="font-size:14px;margin-bottom:10px">Admin Panel</h3>
   <input id="aTok" type="password" placeholder="Admin token">
   <input id="aNum" type="number" value="10" min="1" max="200">
-  <button class="b bm" style="width:100%;margin-bottom:8px" id="aGen">Generate</button>
-  <textarea id="aOut" readonly placeholder="Generated keys"></textarea>
+  <button class="b bm" style="width:100%;margin-bottom:8px" id="aGen">Generate keys</button>
+  <textarea id="aOut" readonly placeholder="Output"></textarea>
   <button class="b bo" style="width:100%;margin-bottom:8px" id="aStats">Fetch stats</button>
+  <input id="aIconId" placeholder="Icon id (e.g. bloxfruits)">
+  <input id="aIconFile" type="file" accept="image/png">
+  <button class="b bo" style="width:100%;margin-bottom:8px" id="aIcon">Upload icon</button>
   <button class="b bo" style="width:100%" id="aClose">Close</button>
 </div></div>
 
 <script>
 const CFG = {
   API: "https://test.sharpscrutal.workers.dev",
-  LOADER: "https://test.sharpscrutal.workers.dev",
-  WAITS: [8, 8, 10],
+  LOADER: "https://test.sharpscrutal.workers.dev/loader.lua",
+  WAITS: [9, 9, 11],
   CDN: pid => `https://www.roblox.com/asset-thumbnail/image?assetId=${pid}&width=420&height=420&format=png`,
   GAMES: [
     { id:"sniperarena", pid:13557707560, emoji:"🎯", name:"Sniper Arena", desc:"Aimbot · ESP · Hitbox", cat:"br", tags:["Battle Royale","Aim"],
@@ -335,33 +346,55 @@ const CFG = {
       fx:"Speed, jump, fly, ESP, noclip, fullbright, rejoin, server hop, anti-AFK." }
   ]
 };
-const LS = "nk_v6";
+const LS = "nk_v7";
 let S = { sid:null, step:0, key:null, exp:0 }, DEMO = false, tick = null, filter = "all", favs = [];
 const $ = s => document.querySelector(s);
-const toast = (m, bad) => { const t=$("#toast"); t.textContent=m; t.className="toast show"+(bad?" bad":""); setTimeout(()=>t.className="toast",2300); };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const toast = (m, bad) => { const t=$("#toast"); t.textContent=m; t.className="toast show"+(bad?" bad":""); setTimeout(()=>t.className="toast",2600); };
 const save = () => localStorage.setItem(LS, JSON.stringify(S));
+const banner = (msg, kind) => {
+  const b = $("#banner");
+  if (!msg) return b.className = "banner";
+  b.textContent = msg; b.className = "banner show " + (kind || "err");
+};
 
-async function api(path, body) {
-  if (DEMO) return mock(path);
-  try {
-    const r = await fetch(CFG.API + path, { method: body ? "POST" : "GET",
-      headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
-    if (!r.ok) throw new Error((await r.json().catch(()=>({}))).error || "HTTP " + r.status);
-    return r.json();
-  } catch (e) {
-    if (e instanceof TypeError) { DEMO = true; toast("Demo mode — API not set"); return mock(path); }
-    throw e;
+/* ---------- api with retry + retry-after ---------- */
+async function api(path, body, opt = {}) {
+  const tries = opt.tries ?? 3;
+  let last;
+  for (let i = 0; i < tries; i++) {
+    let r;
+    try {
+      r = await fetch(CFG.API + path, {
+        method: body ? "POST" : "GET",
+        headers: { "Content-Type": "application/json" },
+        body: body ? JSON.stringify(body) : undefined
+      });
+    } catch (e) {
+      last = new Error("Worker unreachable — check Status below");
+      await sleep(700 * (i + 1));
+      continue;
+    }
+    const data = await r.json().catch(() => ({}));
+    if (r.ok) return data;
+    const err = new Error(data.error || ("HTTP " + r.status));
+    err.status = r.status; err.reason = data.reason; err.step = data.step;
+    if ((r.status === 429 || r.status === 425 || r.status >= 500) && i < tries - 1) {
+      const ra = Math.min(+(r.headers.get("Retry-After") || 0), 8);
+      await sleep((ra || 1) * 1000); last = err; continue;
+    }
+    throw err;
   }
+  throw last;
 }
-const rnd = n => Array.from(crypto.getRandomValues(new Uint8Array(n))).map(b => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[b % 32]).join("");
-async function mock(p) {
-  await new Promise(r => setTimeout(r, 300));
-  if (p === "/api/start") return { sessionId: "d-" + rnd(8) };
-  if (p === "/api/claim") return { key: [rnd(4),rnd(4),rnd(4),rnd(4)].join("-"), expiresAt: Date.now() + 864e5 };
-  return { ok: true };
+async function ensureSession() {
+  if (S.sid) return;
+  const r = await api("/api/start", {}, { tries: 4 });
+  S.sid = r.sessionId; save();
 }
+function resetSession() { S.sid = null; S.step = 0; save(); paint(); }
 
-/* ---------- icon chain: local asset → CDN → emoji ---------- */
+/* ---------- icon chain ---------- */
 function wireIcons(scope) {
   scope.querySelectorAll("img[data-pid]").forEach(img => {
     img.addEventListener("error", () => {
@@ -442,10 +475,11 @@ $("#opn").onclick = () => {
   }, 1000);
 };
 $("#bx").onclick = () => { $("#bx").textContent = "✓"; if ($("#tm").textContent === "OK") $("#nxt").disabled = false; };
+
 $("#nxt").onclick = async () => {
-  const b = $("#nxt"); b.disabled = true;
+  const b = $("#nxt"); b.disabled = true; banner("");
   try {
-    if (!S.sid) { S.sid = (await api("/api/start", {})).sessionId; save(); }
+    await ensureSession();
     if (S.step < TOTAL - 1) {
       await api("/api/checkpoint", { sessionId: S.sid, index: S.step, token: "turnstile" });
       S.step++; save(); paint(); toast("Checkpoint " + S.step + " cleared");
@@ -453,12 +487,25 @@ $("#nxt").onclick = async () => {
       const r = await api("/api/claim", { sessionId: S.sid });
       S.key = r.key; S.exp = r.expiresAt; save(); showKey(); toast("Key issued");
     }
-  } catch (e) { toast(e.message, true); b.disabled = false; }
+  } catch (e) {
+    if (e.status === 410) { resetSession(); banner("Session expired — restarted from checkpoint 1. Press Continue.", "warn"); return; }
+    if (e.status === 409 && typeof e.step === "number") {
+      S.step = e.step; save(); paint();
+      banner(`Server says you're on checkpoint ${e.step + 1}. Reopen the link and continue.`, "warn"); return;
+    }
+    if (e.status === 425) { b.disabled = false; banner("Too fast — wait a couple of seconds, then press again.", "warn"); return; }
+    if (e.status === 429) {
+      const ra = +(e.retryAfter || 0);
+      banner(`Rate limited. ${ra ? "Wait " + ra + "s" : "Wait a moment"} then retry — progress is kept.`, "warn");
+      b.disabled = false; return;
+    }
+    banner(e.message, "err"); b.disabled = false;
+  }
 };
 function showKey() {
   $("#keycard").classList.remove("hide"); $("#dock").classList.add("show");
   $("#keyVal").textContent = $("#dockKey").textContent = S.key;
-  $("#codeBox").textContent = loader();
+  $("#codeBox").textContent = loader(); banner("");
   clearInterval(tick);
   tick = setInterval(() => {
     const d = S.exp - Date.now(), p = n => String(n).padStart(2,"0");
@@ -470,6 +517,40 @@ const copyLoader = () => { if (!S.key) return toast("Get a key first", true); na
 $("#copyLoader").onclick = copyLoader; $("#dockCopy").onclick = copyLoader;
 $("#copyKey").onclick = () => navigator.clipboard.writeText(S.key).then(() => toast("Key copied"));
 $("#codeCopy").onclick = copyLoader;
+
+/* ---------- status board ---------- */
+async function ping(label, url, key) {
+  const el = $("#b" + key), meta = $("#h" + key);
+  const t0 = performance.now();
+  try {
+    const r = await fetch(url, { cache: "no-store" });
+    const ms = Math.round(performance.now() - t0);
+    if (r.ok) { el.className = "ok"; el.textContent = "Operational"; meta.textContent = ms + "ms"; return true; }
+    el.className = r.status === 429 ? "warn" : "bad";
+    el.textContent = r.status === 429 ? "Throttled" : "HTTP " + r.status;
+    meta.textContent = ms + "ms";
+    return false;
+  } catch {
+    el.className = "bad"; el.textContent = "Unreachable"; meta.textContent = "";
+    return false;
+  }
+}
+async function health() {
+  $("#statusAge").textContent = " · refreshing";
+  const api = await ping("api", CFG.API + "/api/health", "Api");
+  const kv = await ping("kv", CFG.API + "/api/health", "Kv");
+  const ld = await ping("loader", CFG.LOADER, "Loader");
+  const ic = await ping("icon", CFG.API + "/assets/bloxfruits.png", "Icon");
+  try {
+    const v = await (await fetch(CFG.API + "/api/version", { cache: "no-store" })).json();
+    if (v.version) { $("#ver").textContent = v.version; $("#ver2").textContent = v.version; }
+  } catch {}
+  if (!api) banner("Worker unreachable — the key flow will retry automatically once it responds.", "err");
+  else if (S.key) banner("");
+  $("#statusAge").textContent = " · " + new Date().toLocaleTimeString();
+  return { api, kv, ld, ic };
+}
+$("#recheck").onclick = health;
 
 /* ---------- theme / admin / reveal ---------- */
 $("#theme").onclick = () => {
@@ -483,11 +564,10 @@ addEventListener("keydown", e => {
   if (e.key === "Escape") $("#admin").classList.remove("show");
 });
 $("#aClose").onclick = () => $("#admin").classList.remove("show");
-const auth = () => ({ "Content-Type":"application/json", "Authorization":"Bearer " + $("#aTok").value });
+const auth = () => ({ "Content-Type": "application/json", "Authorization": "Bearer " + $("#aTok").value });
 $("#aGen").onclick = async () => {
   try {
-    const r = await fetch(CFG.API + "/api/admin/generate", { method:"POST", headers: auth(),
-      body: JSON.stringify({ count: +$("#aNum").value }) });
+    const r = await fetch(CFG.API + "/api/admin/generate", { method:"POST", headers: auth(), body: JSON.stringify({ count: +$("#aNum").value }) });
     const d = await r.json(); if (!r.ok) throw new Error(d.error || "Failed");
     $("#aOut").value = d.keys.join("\n"); toast(d.keys.length + " keys generated");
   } catch (e) { toast(e.message, true); }
@@ -499,11 +579,25 @@ $("#aStats").onclick = async () => {
     $("#aOut").value = JSON.stringify(d, null, 2); toast("Stats loaded");
   } catch (e) { toast(e.message, true); }
 };
+$("#aIcon").onclick = async () => {
+  const f = $("#aIconFile").files[0], id = $("#aIconId").value.trim();
+  if (!f || !id) return toast("Pick a PNG and an id", true);
+  try {
+    const r = await fetch(CFG.API + "/api/admin/icon?id=" + encodeURIComponent(id), {
+      method: "POST", headers: { "Authorization": "Bearer " + $("#aTok").value },
+      body: await f.arrayBuffer()
+    });
+    const d = await r.json(); if (!r.ok) throw new Error(d.error || "Failed");
+    toast("Icon uploaded: " + id); render();
+  } catch (e) { toast(e.message, true); }
+};
 const io = new IntersectionObserver((es, o) => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); o.unobserve(e.target); } }), { threshold: .12 });
 document.querySelectorAll(".rev").forEach(el => io.observe(el));
 
 try { S = Object.assign(S, JSON.parse(localStorage.getItem(LS) || "{}")); } catch(e){}
 if (S.key && S.exp > Date.now()) showKey(); else paint();
+health();
+setInterval(() => { if (!document.hidden) health(); }, 60000);
 </script>
 </body>
 </html>
