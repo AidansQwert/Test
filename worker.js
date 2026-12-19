@@ -1,20 +1,30 @@
 /**
- * Nebula Keys API v6 — Cloudflare Worker
- * Binding: KV (namespace 88bd8c...) | Secret: ADMIN_TOKEN
+ * Nebula Keys API v6.1 — Cloudflare Worker
+ * Binding: KV | Secret: ADMIN_TOKEN | Optional: TURNSTILE_SECRET
  * No checkpoints: POST /api/claim issues a key immediately.
  */
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
+  "Access-Control-Allow-Methods": "GET,POST,HEAD,OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type,Authorization",
   "Access-Control-Expose-Headers": "Retry-After"
 };
 
 const REPO_RAW = "https://raw.githubusercontent.com/AidansQwert/Test/main/";
-const VERSION = "6.0";
+const VERSION = "6.1";
 const KEY_TTL = 60 * 60 * 24;
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+// slug -> Roblox place id, used when an icon is not in KV or the repo
+const ICON_PID = {
+  sniperarena: 13557707560, bedwars: 6872265039, zombieattack: 12448937508,
+  rivals: 17621369855, arsenal: 286090429, murdermystery: 142823291,
+  doors: 6516141723, solsrng: 15532962292, growagarden: 126884695634066,
+  stealabrainrot: 109983668079237, tds: 3260590327, adoptme: 920587237,
+  fisch: 16732694052, bloxfruits: 2753915549, petsim99: 8737899170,
+  bluelock: 18691926863
+};
 
 const POLICY = {
   claim:    { burst: 3,   burstTtl: 60, sust: 12,   sustTtl: 3600, lock: 90 },
@@ -25,6 +35,9 @@ const POLICY = {
 
 const json = (o, s = 200, extra = {}) =>
   new Response(JSON.stringify(o), { status: s, headers: { "Content-Type": "application/json", ...CORS, ...extra } });
+
+const text = (body, s = 200, extra = {}) =>
+  new Response(body, { status: s, headers: { "Content-Type": "text/plain; charset=utf-8", ...CORS, ...extra } });
 
 const ipOf = req => req.headers.get("CF-Connecting-IP") || "0.0.0.0";
 
@@ -65,9 +78,10 @@ const limited = g => json(
 
 async function verifyTurnstile(env, token, ip) {
   if (!env.TURNSTILE_SECRET) return true;
+  if (!token) return true; // page ships no widget yet, so don't hard-fail claims
   const fd = new FormData();
   fd.append("secret", env.TURNSTILE_SECRET);
-  fd.append("response", token || "");
+  fd.append("response", token);
   fd.append("remoteip", ip);
   const r = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", { method: "POST", body: fd })
     .catch(() => null);
@@ -77,6 +91,7 @@ async function verifyTurnstile(env, token, ip) {
 
 const isAdmin = (req, env) => env.ADMIN_TOKEN && req.headers.get("Authorization") === "Bearer " + env.ADMIN_TOKEN;
 
+/** KV -> repo. Returns null when the file does not exist, so callers can chain fallbacks. */
 async function serveFile(req, env, kvKey, file, type, ttl) {
   const cache = caches.default;
   const hit = await cache.match(req);
@@ -85,7 +100,7 @@ async function serveFile(req, env, kvKey, file, type, ttl) {
   let body = await env.KV.get(kvKey, "arrayBuffer");
   if (!body) {
     const r = await fetch(REPO_RAW + file).catch(() => null);
-    if (!r || !r.ok) return new Response("Not found", { status: 404, headers: CORS });
+    if (!r || !r.ok) return null;
     body = await r.arrayBuffer();
   }
   const res = new Response(body, {
@@ -95,120 +110,161 @@ async function serveFile(req, env, kvKey, file, type, ttl) {
   return res;
 }
 
+async function handle(req, env) {
+  const url = new URL(req.url);
+  const p = url.pathname;
+  if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
+  const ip = ipOf(req);
+
+  if (p === "/api/health") {
+    const t0 = Date.now();
+    let kv = "ok";
+    try { await env.KV.get("meta:ping"); } catch { kv = "down"; }
+    return json({ ok: kv === "ok", kv, latencyMs: Date.now() - t0, version: VERSION, ts: Date.now() });
+  }
+  if (p === "/api/version") {
+    const kvLoader = !!(await env.KV.get("loader"));
+    return json({ version: VERSION, loaderSource: kvLoader ? "kv" : "repo", ts: Date.now() });
+  }
+
+  // --- static page ---
+  if (p === "/" || p === "/index.html") {
+    const g = await guard(env, "asset", ip);
+    if (g) return limited(g);
+    const res = await serveFile(req, env, "page:index", "index.html", "text/html; charset=utf-8", 300);
+    if (res) return res;
+    return text("index.html missing from repo", 500);
+  }
+
+  if (p === "/loader.lua") {
+    const g = await guard(env, "asset", ip);
+    if (g) return limited(g);
+    const res = await serveFile(req, env, "loader", "loader.lua", "text/plain; charset=utf-8", 300);
+    if (res) return res;
+    return text("loader.lua missing from repo", 500);
+  }
+
+  if (p.startsWith("/assets/")) {
+    const g = await guard(env, "asset", ip);
+    if (g) return limited(g);
+    const name = p.slice(8);
+    if (!/^[a-z0-9_-]+\.png$/.test(name)) return text("Bad asset", 400);
+    const id = name.replace(/\.png$/, "");
+    const res = await serveFile(req, env, "icon:" + id, "assets/" + name, "image/png", 86400);
+    if (res) return res;
+
+    // repo has no assets/ dir: proxy the Roblox thumbnail instead of 404ing
+    const pid = ICON_PID[id];
+    if (pid) {
+      const redirect = new Response(null, {
+        status: 302,
+        headers: {
+          Location: `https://www.roblox.com/asset-thumbnail/image?assetId=${pid}&width=420&height=420&format=png`,
+          "Cache-Control": "public, max-age=3600",
+          ...CORS
+        }
+      });
+      await caches.default.put(req, redirect.clone());
+      return redirect;
+    }
+    return text("Not found", 404);
+  }
+
+  if (p === "/api/claim" && req.method === "POST") {
+    const g = await guard(env, "claim", ip);
+    if (g) return limited(g);
+    const { token } = await req.json().catch(() => ({}));
+    if (!(await verifyTurnstile(env, token, ip))) return json({ error: "Verification failed", reason: "turnstile" }, 403);
+    const key = genKey(), exp = Date.now() + KEY_TTL * 1000;
+    await env.KV.put("k:" + key, JSON.stringify({ hwid: null, exp, created: Date.now() }), { expirationTtl: KEY_TTL });
+    return json({ key, expiresAt: exp });
+  }
+
+  if (p === "/api/validate" && req.method === "POST") {
+    const g = await guard(env, "validate", ip);
+    if (g) return limited(g);
+    const { key, hwid } = await req.json().catch(() => ({}));
+    const k = String(key || "").toUpperCase();
+    const raw = await env.KV.get("k:" + k);
+    if (!raw) return json({ valid: false, reason: "not_found" });
+    const d = JSON.parse(raw);
+    if (Date.now() > d.exp) return json({ valid: false, reason: "expired" });
+    if (!d.hwid) {
+      d.hwid = hwid || null;
+      await env.KV.put("k:" + k, JSON.stringify(d), { expirationTtl: Math.ceil((d.exp - Date.now()) / 1000) });
+    } else if (hwid && d.hwid !== hwid) {
+      return json({ valid: false, reason: "hwid_mismatch" });
+    }
+    return json({ valid: true, expiresAt: d.exp });
+  }
+
+  if (p === "/api/admin/generate" && req.method === "POST") {
+    if (!isAdmin(req, env)) return json({ error: "Unauthorized" }, 401);
+    const g = await guard(env, "admin", ip);
+    if (g) return limited(g);
+    const { count = 1 } = await req.json().catch(() => ({}));
+    const n = Math.min(Math.max(+count || 1, 1), 200);
+    const keys = [], exp = Date.now() + KEY_TTL * 1000;
+    for (let i = 0; i < n; i++) {
+      const k = genKey();
+      await env.KV.put("k:" + k, JSON.stringify({ hwid: null, exp, created: Date.now() }), { expirationTtl: KEY_TTL });
+      keys.push(k);
+    }
+    return json({ keys, expiresAt: exp });
+  }
+
+  if (p === "/api/admin/stats" && req.method === "GET") {
+    if (!isAdmin(req, env)) return json({ error: "Unauthorized" }, 401);
+    const list = await env.KV.list({ prefix: "k:", limit: 1000 });
+    let active = 0, bound = 0, expired = 0;
+    const now = Date.now();
+    for (const item of list.keys) {
+      const raw = await env.KV.get(item.name);
+      if (!raw) continue;
+      const d = JSON.parse(raw);
+      if (now > d.exp) expired++; else { active++; if (d.hwid) bound++; }
+    }
+    return json({ active, bound, expired, sampled: list.keys.length, truncated: !!list.cursor });
+  }
+
+  if (p === "/api/admin/loader" && req.method === "POST") {
+    if (!isAdmin(req, env)) return json({ error: "Unauthorized" }, 401);
+    const body = await req.text();
+    if (!body || body.length < 200) return json({ error: "Body too short" }, 400);
+    await env.KV.put("loader", body);
+    await caches.default.delete(new URL("/loader.lua", url).toString());
+    return json({ ok: true, bytes: body.length, version: VERSION });
+  }
+
+  if (p === "/api/admin/icon" && req.method === "POST") {
+    if (!isAdmin(req, env)) return json({ error: "Unauthorized" }, 401);
+    const id = (url.searchParams.get("id") || "").toLowerCase();
+    if (!/^[a-z0-9_-]+$/.test(id)) return json({ error: "Bad id" }, 400);
+    const buf = await req.arrayBuffer();
+    if (buf.byteLength < 200) return json({ error: "Image too small" }, 400);
+    await env.KV.put("icon:" + id, buf);
+    await caches.default.delete(new URL(`/assets/${id}.png`, url).toString());
+    return json({ ok: true, id, bytes: buf.byteLength });
+  }
+
+  if (p === "/api/admin/icons" && req.method === "GET") {
+    if (!isAdmin(req, env)) return json({ error: "Unauthorized" }, 401);
+    const list = await env.KV.list({ prefix: "icon:", limit: 1000 });
+    return json({ ids: list.keys.map(k => k.name.slice(5)), truncated: !!list.cursor });
+  }
+
+  // API paths stay JSON; everything else gets the page instead of a dead end
+  if (p.startsWith("/api/")) return json({ error: "Not found" }, 404);
+  const g = await guard(env, "asset", ip);
+  if (g) return limited(g);
+  const page = await serveFile(req, env, "page:index", "index.html", "text/html; charset=utf-8", 300);
+  return page || text("Not found", 404);
+}
+
 export default {
   async fetch(req, env) {
-    const url = new URL(req.url);
-    const p = url.pathname;
-    if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
-    const ip = ipOf(req);
-
-    if (p === "/api/health") {
-      const t0 = Date.now();
-      let kv = "ok";
-      try { await env.KV.get("meta:ping"); } catch { kv = "down"; }
-      return json({ ok: kv === "ok", kv, latencyMs: Date.now() - t0, version: VERSION, ts: Date.now() });
-    }
-    if (p === "/api/version") {
-      const kvLoader = !!(await env.KV.get("loader"));
-      return json({ version: VERSION, loaderSource: kvLoader ? "kv" : "repo", ts: Date.now() });
-    }
-
-    if (p === "/loader.lua") {
-      const g = await guard(env, "asset", ip);
-      if (g) return limited(g);
-      return serveFile(req, env, "loader", "loader.lua", "text/plain; charset=utf-8", 300);
-    }
-    if (p.startsWith("/assets/")) {
-      const g = await guard(env, "asset", ip);
-      if (g) return limited(g);
-      const name = p.slice(8);
-      if (!/^[a-z0-9_-]+\.png$/.test(name)) return new Response("Bad asset", { status: 400, headers: CORS });
-      return serveFile(req, env, "icon:" + name.replace(/\.png$/, ""), "assets/" + name, "image/png", 86400);
-    }
-
-    if (p === "/api/claim" && req.method === "POST") {
-      const g = await guard(env, "claim", ip);
-      if (g) return limited(g);
-      const { token } = await req.json().catch(() => ({}));
-      if (!(await verifyTurnstile(env, token, ip))) return json({ error: "Verification failed", reason: "turnstile" }, 403);
-      const key = genKey(), exp = Date.now() + KEY_TTL * 1000;
-      await env.KV.put("k:" + key, JSON.stringify({ hwid: null, exp, created: Date.now() }), { expirationTtl: KEY_TTL });
-      return json({ key, expiresAt: exp });
-    }
-
-    if (p === "/api/validate" && req.method === "POST") {
-      const g = await guard(env, "validate", ip);
-      if (g) return limited(g);
-      const { key, hwid } = await req.json().catch(() => ({}));
-      const k = String(key || "").toUpperCase();
-      const raw = await env.KV.get("k:" + k);
-      if (!raw) return json({ valid: false, reason: "not_found" });
-      const d = JSON.parse(raw);
-      if (Date.now() > d.exp) return json({ valid: false, reason: "expired" });
-      if (!d.hwid) {
-        d.hwid = hwid || null;
-        await env.KV.put("k:" + k, JSON.stringify(d), { expirationTtl: Math.ceil((d.exp - Date.now()) / 1000) });
-      } else if (hwid && d.hwid !== hwid) {
-        return json({ valid: false, reason: "hwid_mismatch" });
-      }
-      return json({ valid: true, expiresAt: d.exp });
-    }
-
-    if (p === "/api/admin/generate" && req.method === "POST") {
-      if (!isAdmin(req, env)) return json({ error: "Unauthorized" }, 401);
-      const g = await guard(env, "admin", ip);
-      if (g) return limited(g);
-      const { count = 1 } = await req.json().catch(() => ({}));
-      const n = Math.min(Math.max(+count || 1, 1), 200);
-      const keys = [], exp = Date.now() + KEY_TTL * 1000;
-      for (let i = 0; i < n; i++) {
-        const k = genKey();
-        await env.KV.put("k:" + k, JSON.stringify({ hwid: null, exp, created: Date.now() }), { expirationTtl: KEY_TTL });
-        keys.push(k);
-      }
-      return json({ keys, expiresAt: exp });
-    }
-
-    if (p === "/api/admin/stats" && req.method === "GET") {
-      if (!isAdmin(req, env)) return json({ error: "Unauthorized" }, 401);
-      const list = await env.KV.list({ prefix: "k:", limit: 1000 });
-      let active = 0, bound = 0, expired = 0;
-      const now = Date.now();
-      for (const item of list.keys) {
-        const raw = await env.KV.get(item.name);
-        if (!raw) continue;
-        const d = JSON.parse(raw);
-        if (now > d.exp) expired++; else { active++; if (d.hwid) bound++; }
-      }
-      return json({ active, bound, expired, sampled: list.keys.length, truncated: !!list.cursor });
-    }
-
-    if (p === "/api/admin/loader" && req.method === "POST") {
-      if (!isAdmin(req, env)) return json({ error: "Unauthorized" }, 401);
-      const body = await req.text();
-      if (!body || body.length < 200) return json({ error: "Body too short" }, 400);
-      await env.KV.put("loader", body);
-      await caches.default.delete(new URL("/loader.lua", url).toString());
-      return json({ ok: true, bytes: body.length, version: VERSION });
-    }
-
-    if (p === "/api/admin/icon" && req.method === "POST") {
-      if (!isAdmin(req, env)) return json({ error: "Unauthorized" }, 401);
-      const id = (url.searchParams.get("id") || "").toLowerCase();
-      if (!/^[a-z0-9_-]+$/.test(id)) return json({ error: "Bad id" }, 400);
-      const buf = await req.arrayBuffer();
-      if (buf.byteLength < 200) return json({ error: "Image too small" }, 400);
-      await env.KV.put("icon:" + id, buf);
-      await caches.default.delete(new URL(`/assets/${id}.png`, url).toString());
-      return json({ ok: true, id, bytes: buf.byteLength });
-    }
-
-    if (p === "/api/admin/icons" && req.method === "GET") {
-      if (!isAdmin(req, env)) return json({ error: "Unauthorized" }, 401);
-      const list = await env.KV.list({ prefix: "icon:", limit: 1000 });
-      return json({ ids: list.keys.map(k => k.name.slice(5)), truncated: !!list.cursor });
-    }
-
-    return json({ error: "Not found" }, 404);
+    if (req.method !== "HEAD") return handle(req, env);
+    const res = await handle(new Request(req.url, { method: "GET", headers: req.headers }), env);
+    return new Response(null, { status: res.status, headers: res.headers });
   }
 };
