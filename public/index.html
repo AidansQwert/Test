@@ -4,10 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Nebula — One Loader, Every Game</title>
-<meta name="description" content="One loader, one key. The script detects your game, pulls its real icon, and loads the matching module.">
+<meta name="description" content="One loader, one key. The script detects your game, loads its real icon, and opens the matching module.">
 <meta name="theme-color" content="#07080d">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://www.roblox.com">
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@600&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#07080d;--ink:#f4f6fa;--mu:#858b9e;--line:rgba(255,255,255,.1);--pane:rgba(255,255,255,.035);
@@ -101,7 +100,7 @@ background:rgba(0,0,0,.45);color:var(--mu);cursor:pointer;font-size:11px;display
 .st{display:flex;align-items:center;gap:6px;font-size:9.5px;color:var(--mu);margin-bottom:9px}
 .sd{width:5px;height:5px;border-radius:50%;background:#5ce08a;box-shadow:0 0 7px #5ce08a}
 .steps3{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));margin-top:20px}
-.s3{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--pane);position:relative}
+.s3{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--pane)}
 .s3 b{font-family:var(--mono);font-size:11px;color:var(--acid);display:block;margin-bottom:9px}
 .s3 h4{font-size:12.5px;margin-bottom:6px}
 .s3 p{font-size:11.5px;color:var(--mu);line-height:1.55}
@@ -171,9 +170,9 @@ textarea{min-height:90px;font-family:var(--mono)}
 <div class="w">
   <div class="hero">
     <div>
-      <div class="eb"><span class="dt"></span>One loader · <span id="gc">8</span> games · v4.0</div>
+      <div class="eb"><span class="dt"></span>One loader · <span id="gc">17</span> games · v5.0</div>
       <h1>Load once.<br>The script knows<br><i>your game.</i></h1>
-      <p>One link, one key. The script reads the PlaceId, pulls the game's real icon, and loads the matching module — you pick nothing.</p>
+      <p>One link, one key. The script reads the PlaceId, loads the game's own icon, and opens the matching module — you pick nothing.</p>
       <div class="cta"><a class="b bm" href="#key">Get a Key</a><a class="b bo" href="#hub">Browse Scripts</a></div>
       <div class="strip"><small>Supported</small><span id="strip"></span></div>
     </div>
@@ -213,6 +212,7 @@ textarea{min-height:90px;font-family:var(--mono)}
       </div>
       <button class="chip on" data-f="all">All</button>
       <button class="chip" data-f="br">Battle Royale</button>
+      <button class="chip" data-f="shoot">Shooter</button>
       <button class="chip" data-f="grind">Grinding</button>
       <button class="chip" data-f="fav">★ Favourites</button>
     </div>
@@ -225,7 +225,7 @@ textarea{min-height:90px;font-family:var(--mono)}
     <div class="steps3">
       <div class="s3"><b>STEP 01</b><h4>Get a key</h4><p>Clear three checkpoints. Progress is saved, so you can resume any time.</p></div>
       <div class="s3"><b>STEP 02</b><h4>Copy the loader</h4><p>One line, pre-filled with your key. Works for every supported game.</p></div>
-      <div class="s3"><b>STEP 03</b><h4>Execute in game</h4><p>The script detects the PlaceId, downloads the real icon, and opens the right module.</p></div>
+      <div class="s3"><b>STEP 03</b><h4>Execute in game</h4><p>The script reads the PlaceId, loads the game icon, and opens the right module.</p></div>
     </div>
     <div class="code"><button class="b bo" id="codeCopy">Copy</button><pre id="codeBox">getgenv().NebulaKey = "YOUR-KEY"
 loadstring(game:HttpGet("https://YOUR-CDN.workers.dev/loader.lua"))()</pre></div>
@@ -233,11 +233,11 @@ loadstring(game:HttpGet("https://YOUR-CDN.workers.dev/loader.lua"))()</pre></div
 
   <section id="log" class="rev">
     <div class="num">03 — CHANGELOG</div>
-    <h2>New in <i>v4.0</i></h2>
+    <h2>New in <i>v5.0</i></h2>
     <div class="tl">
-      <div class="tl-r"><span class="vp">v4.0</span><div><h4>Deeper per-game modules</h4><p>Aimbot with smoothing and wall checks, hitbox expander, silent aim, scaffold, fruit sniper, ball magnet and more.</p></div></div>
-      <div class="tl-r"><span class="vp">v3.2</span><div><h4>Automatic game icons</h4><p>The script pulls the official Roblox thumbnail and uses it as the window icon.</p></div></div>
-      <div class="tl-r"><span class="vp">v3.1</span><div><h4>Search, filters, favourites</h4><p>The hub is searchable and favourites stick to your device.</p></div></div>
+      <div class="tl-r"><span class="vp">v5.0</span><div><h4>17 modules, local icons, hardened API</h4><p>Nine new games, icon fallback chain (local → CDN → emoji), and a tuned rate limiter with lockouts.</p></div></div>
+      <div class="tl-r"><span class="vp">v4.0</span><div><h4>Deeper per-game modules</h4><p>Aimbot smoothing, wall checks, hitbox expander, scaffold, ball magnet and more.</p></div></div>
+      <div class="tl-r"><span class="vp">v3.2</span><div><h4>Automatic game icons</h4><p>The script pulls the official Roblox thumbnail for the window title.</p></div></div>
     </div>
   </section>
 
@@ -247,6 +247,7 @@ loadstring(game:HttpGet("https://YOUR-CDN.workers.dev/loader.lua"))()</pre></div
     <div class="svc">
       <div class="sv"><span>Key API</span><b>Operational</b></div>
       <div class="sv"><span>Loader CDN</span><b>Operational</b></div>
+      <div class="sv"><span>Icon assets</span><b>Operational</b></div>
       <div class="sv"><span>Verification</span><b>Operational</b></div>
     </div>
   </section>
@@ -256,11 +257,11 @@ loadstring(game:HttpGet("https://YOUR-CDN.workers.dev/loader.lua"))()</pre></div
     <h2>What you <i>get</i></h2>
     <div class="ft">
       <div class="fc"><em>🔗</em><h4>One loader</h4><p>Identical link for every game — no more hoarding ten scripts.</p></div>
-      <div class="fc"><em>🖼️</em><h4>Real game icons</h4><p>The window shows the actual icon of the game you're in.</p></div>
+      <div class="fc"><em>🖼️</em><h4>Real game icons</h4><p>Local asset first, CDN second, emoji last. The icon always matches the game.</p></div>
       <div class="fc"><em>⭐</em><h4>Favourites</h4><p>Pin the games you use and they float to the top every visit.</p></div>
       <div class="fc"><em>🔒</em><h4>HWID lock</h4><p>Keys bind to the first device, so leaks stay harmless.</p></div>
+      <div class="fc"><em>🛡️</em><h4>Rate limiting</h4><p>Per-route buckets, abuse lockouts and Retry-After headers.</p></div>
       <div class="fc"><em>💾</em><h4>Config memory</h4><p>Sliders and toggles restore automatically next session.</p></div>
-      <div class="fc"><em>📱</em><h4>Mobile ready</h4><p>The UI adapts to your viewport and adds toggle buttons without a keyboard.</p></div>
     </div>
   </section>
 
@@ -268,7 +269,7 @@ loadstring(game:HttpGet("https://YOUR-CDN.workers.dev/loader.lua"))()</pre></div
     <div class="num">06 — FAQ</div>
     <h2>Questions, <i>answered</i></h2>
     <div style="margin-top:8px">
-      <details open><summary>Where do the icons come from?</summary><p>From Roblox's own thumbnail CDN — the same source Google Images mirrors. That's why the icon always matches the game exactly, with no manual asset IDs.</p></details>
+      <details open><summary>Where do the icons come from?</summary><p>First from the repo's own <code>assets/</code> folder, then from Roblox's thumbnail CDN, then an emoji. No manual asset IDs.</p></details>
       <details><summary>My game isn't on the list?</summary><p>Universal mode still runs: speed, jump, fly, ESP, noclip, fullbright, rejoin, server hop, anti-AFK.</p></details>
       <details><summary>Can one key run on two devices?</summary><p>It binds to one HWID. Grab a fresh key when you switch device.</p></details>
       <details><summary>Do the modules hook the game directly?</summary><p>They drive existing RemoteEvents and UI buttons, so they survive most game updates without patching.</p></details>
@@ -287,35 +288,54 @@ loadstring(game:HttpGet("https://YOUR-CDN.workers.dev/loader.lua"))()</pre></div
   <input id="aNum" type="number" value="10" min="1" max="200">
   <button class="b bm" style="width:100%;margin-bottom:8px" id="aGen">Generate</button>
   <textarea id="aOut" readonly placeholder="Generated keys"></textarea>
+  <button class="b bo" style="width:100%;margin-bottom:8px" id="aStats">Fetch stats</button>
   <button class="b bo" style="width:100%" id="aClose">Close</button>
 </div></div>
 
 <script>
 const CFG = {
   API: "https://test.sharpscrutal.workers.dev",
-  LOADER: "https://test.sharpscrutal.workers.dev/loader.lua",
+  LOADER: "https://test.sharpscrutal.workers.dev",
   WAITS: [8, 8, 10],
-  ICON: pid => `https://www.roblox.com/asset-thumbnail/image?assetId=${pid}&width=420&height=420&format=png`,
+  CDN: pid => `https://www.roblox.com/asset-thumbnail/image?assetId=${pid}&width=420&height=420&format=png`,
   GAMES: [
     { id:"sniperarena", pid:13557707560, emoji:"🎯", name:"Sniper Arena", desc:"Aimbot · ESP · Hitbox", cat:"br", tags:["Battle Royale","Aim"],
-      fx:"Aimbot with smoothing, FOV ring, wall check, hitbox expander, no recoil, rapid fire, infinite ammo." },
+      fx:"Aimbot with smoothing, FOV ring, wall check, hitbox expander, no recoil, ammo refill." },
     { id:"bedwars", pid:6872265039, emoji:"🛏️", name:"BedWars", desc:"Scaffold · Reach · Aura", cat:"br", tags:["Battle Royale","PvP"],
-      fx:"Auto scaffold, reach, killaura, auto bed break, player ESP, no fall, auto kit buy." },
+      fx:"Auto scaffold, reach, killaura, bed breaker, player ESP, no fall." },
     { id:"zombieattack", pid:12448937508, emoji:"🧟", name:"Zombie Attack", desc:"Auto kill · Multi dmg", cat:"br", tags:["Survival"],
       fx:"Auto kill, damage multiplier, zombie ESP, infinite jump, auto revive." },
-    { id:"rivals", pid:17621369855, emoji:"🔫", name:"Rivals", desc:"Silent aim · ESP", cat:"br", tags:["Shooter"],
-      fx:"Silent aim, aim assist, hitbox expander, no recoil, player ESP with distance." },
+    { id:"rivals", pid:17621369855, emoji:"🔫", name:"Rivals", desc:"Silent aim · ESP", cat:"shoot", tags:["Shooter"],
+      fx:"Silent aim, aim assist, hitbox expander, no recoil, ESP with distance." },
+    { id:"arsenal", pid:286090429, emoji:"🎖️", name:"Arsenal", desc:"Aim · ESP · Walls", cat:"shoot", tags:["Shooter"],
+      fx:"Aim assist, player ESP, wall check, infinite ammo, no recoil." },
+    { id:"murdermystery", pid:142823291, emoji:"🔪", name:"Murder Mystery 2", desc:"Role ESP · Coin", cat:"shoot", tags:["Shooter"],
+      fx:"Role ESP (murderer/sheriff), coin farm, auto shoot murderer, item pickup." },
+    { id:"doors", pid:6516141723, emoji:"🚪", name:"Doors", desc:"Room ESP · Skip", cat:"grind", tags:["Horror"],
+      fx:"Room and door ESP, entity warning, speed boost, auto interact." },
+    { id:"solsrng", pid:15532962292, emoji:"🎲", name:"Sol's RNG", desc:"Auto roll · Craft", cat:"grind", tags:["RNG"],
+      fx:"Auto roll, auto craft, auto use potions, biome notifier, sniper filter." },
+    { id:"growagarden", pid:126884695634066, emoji:"🌱", name:"Grow a Garden", desc:"Auto plant · Harvest", cat:"grind", tags:["Tycoon"],
+      fx:"Auto plant, auto harvest, auto sell, seed ESP, auto water." },
+    { id:"stealabrainrot", pid:109983668079237, emoji:"🧠", name:"Steal a Brainrot", desc:"Auto steal · Cash", cat:"grind", tags:["Tycoon"],
+      fx:"Auto steal, auto collect cash, base ESP, auto lock, speed boost." },
+    { id:"tds", pid:3260590327, emoji:"🛡️", name:"Tower Defense Sim", desc:"Auto place · Cash", cat:"grind", tags:["Strategy"],
+      fx:"Auto place towers, cash farm, wave skip, enemy ESP, auto upgrade." },
+    { id:"adoptme", pid:920587237, emoji:"🐶", name:"Adopt Me", desc:"Auto task · Trade", cat:"grind", tags:["Life"],
+      fx:"Auto task, auto feed, pet ESP, trade notifier, speed boost." },
+    { id:"fisch", pid:16732694052, emoji:"🎣", name:"Fisch", desc:"Auto fish · Catch", cat:"grind", tags:["Fishing"],
+      fx:"Auto cast, auto reel, instant catch, fish ESP, money farm." },
     { id:"bloxfruits", pid:2753915549, emoji:"🍎", name:"Blox Fruits", desc:"Farm · Sniper · TP", cat:"grind", tags:["Grinding"],
-      fx:"Auto farm level, auto Haki set, fruit sniper, chest ESP, island teleports, fast attack, bring mob." },
+      fx:"Auto farm level, auto Haki, fruit sniper, chest ESP, island teleports." },
     { id:"petsim99", pid:8737899170, emoji:"🐾", name:"Pet Sim 99", desc:"Hatch · Dig · Rebirth", cat:"grind", tags:["Grinding"],
-      fx:"Auto hatch, auto dig, auto chest, auto click, breakables ESP, auto rebirth, auto rank up." },
+      fx:"Auto hatch, auto dig, auto chest, auto click, breakables ESP, auto rebirth." },
     { id:"bluelock", pid:18691926863, emoji:"⚽", name:"Blue Lock Rivals", desc:"Goal · Magnet · Aim", cat:"grind", tags:["Sports"],
-      fx:"Auto goal, ball magnet, aim assist, auto ability, stamina boost, auto pass." },
+      fx:"Auto goal, ball magnet, aim assist, auto ability, stamina boost." },
     { id:"universal", pid:0, emoji:"🌐", name:"Any other game", desc:"Universal mode", cat:"all", tags:["Fallback"],
       fx:"Speed, jump, fly, ESP, noclip, fullbright, rejoin, server hop, anti-AFK." }
   ]
 };
-const LS = "nk_v5";
+const LS = "nk_v6";
 let S = { sid:null, step:0, key:null, exp:0 }, DEMO = false, tick = null, filter = "all", favs = [];
 const $ = s => document.querySelector(s);
 const toast = (m, bad) => { const t=$("#toast"); t.textContent=m; t.className="toast show"+(bad?" bad":""); setTimeout(()=>t.className="toast",2300); };
@@ -341,6 +361,17 @@ async function mock(p) {
   return { ok: true };
 }
 
+/* ---------- icon chain: local asset → CDN → emoji ---------- */
+function wireIcons(scope) {
+  scope.querySelectorAll("img[data-pid]").forEach(img => {
+    img.addEventListener("error", () => {
+      const step = +(img.dataset.step || 0);
+      if (step === 0) { img.dataset.step = "1"; img.src = CFG.CDN(img.dataset.pid); }
+      else img.remove();
+    });
+  });
+}
+
 /* ---------- hub ---------- */
 favs = JSON.parse(localStorage.getItem("nk_fav") || "[]");
 function render() {
@@ -349,7 +380,9 @@ function render() {
   $("#grid").innerHTML = list.map(g => {
     const show = (filter === "all" || (filter === "fav" ? favs.includes(g.id) : g.cat === filter))
       && (!q || g.name.toLowerCase().includes(q) || g.tags.join(" ").toLowerCase().includes(q) || g.fx.toLowerCase().includes(q));
-    const icon = g.pid ? `<img src="${CFG.ICON(g.pid)}" alt="${g.name} icon" loading="lazy"><span>${g.emoji}</span>` : `<span>${g.emoji}</span>`;
+    const icon = g.pid
+      ? `<img src="assets/${g.id}.png" data-pid="${g.pid}" alt="${g.name} icon" loading="lazy"><span>${g.emoji}</span>`
+      : `<span>${g.emoji}</span>`;
     return `<div class="g${show ? "" : " hide"}">
       <button class="fav${favs.includes(g.id) ? " on" : ""}" data-fav="${g.id}" aria-label="Favourite">★</button>
       <div class="st"><span class="sd"></span>Supported</div>
@@ -358,13 +391,13 @@ function render() {
       <p class="fx">${g.fx}</p>
       <button class="b bm" data-g="${g.id}">Copy Loader</button></div>`;
   }).join("");
-  document.querySelectorAll(".gl img").forEach(i => i.onerror = () => i.remove());
+  wireIcons($("#grid"));
 }
 render();
-$("#strip").innerHTML = CFG.GAMES.filter(g => g.pid).slice(0,5)
-  .map(g => `<span class="lg"><img src="${CFG.ICON(g.pid)}" alt=""><span>${g.emoji}</span></span>`).join("")
-  + `<span class="lg more">+${CFG.GAMES.length - 5}</span>`;
-document.querySelectorAll(".strip img").forEach(i => i.onerror = () => i.remove());
+$("#strip").innerHTML = CFG.GAMES.filter(g => g.pid).slice(0,6)
+  .map(g => `<span class="lg"><img src="assets/${g.id}.png" data-pid="${g.pid}" alt=""><span>${g.emoji}</span></span>`).join("")
+  + `<span class="lg more">+${CFG.GAMES.length - 6}</span>`;
+wireIcons(document);
 $("#gc").textContent = CFG.GAMES.length;
 
 $("#q").oninput = render;
@@ -383,9 +416,8 @@ $("#grid").onclick = e => {
   navigator.clipboard.writeText(loader()).then(() => toast("Loader copied — paste in your executor"));
 };
 addEventListener("keydown", e => {
-  if (e.key === "/" && document.activeElement.tagName !== "INPUT" && document.activeElement.tagName !== "TEXTAREA") {
-    e.preventDefault(); $("#q").focus();
-  }
+  const t = document.activeElement.tagName;
+  if (e.key === "/" && t !== "INPUT" && t !== "TEXTAREA") { e.preventDefault(); $("#q").focus(); }
 });
 
 /* ---------- key flow ---------- */
@@ -451,13 +483,20 @@ addEventListener("keydown", e => {
   if (e.key === "Escape") $("#admin").classList.remove("show");
 });
 $("#aClose").onclick = () => $("#admin").classList.remove("show");
+const auth = () => ({ "Content-Type":"application/json", "Authorization":"Bearer " + $("#aTok").value });
 $("#aGen").onclick = async () => {
   try {
-    const r = await fetch(CFG.API + "/api/admin/generate", { method:"POST",
-      headers:{ "Content-Type":"application/json", "Authorization":"Bearer " + $("#aTok").value },
+    const r = await fetch(CFG.API + "/api/admin/generate", { method:"POST", headers: auth(),
       body: JSON.stringify({ count: +$("#aNum").value }) });
     const d = await r.json(); if (!r.ok) throw new Error(d.error || "Failed");
     $("#aOut").value = d.keys.join("\n"); toast(d.keys.length + " keys generated");
+  } catch (e) { toast(e.message, true); }
+};
+$("#aStats").onclick = async () => {
+  try {
+    const r = await fetch(CFG.API + "/api/admin/stats", { headers: auth() });
+    const d = await r.json(); if (!r.ok) throw new Error(d.error || "Failed");
+    $("#aOut").value = JSON.stringify(d, null, 2); toast("Stats loaded");
   } catch (e) { toast(e.message, true); }
 };
 const io = new IntersectionObserver((es, o) => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); o.unobserve(e.target); } }), { threshold: .12 });
