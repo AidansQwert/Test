@@ -1,4 +1,7 @@
---[[ NebulaUI v2.1 · self-contained Luau interface library ]]
+--[[ NebulaUI v2.2 · self-contained Luau interface library
+     v2.2: controls anchored INSIDE the row (were clipped outside on mobile),
+     status tab rewritten with plain stat rows, layout deterministic.
+     v2.0/2.1: mobile+PC layout, uptime/FPS/ping, badges, themes, light mode. ]]
 
 if getgenv and getgenv().NebulaUIDestroy then pcall(getgenv().NebulaUIDestroy) end
 
@@ -12,7 +15,7 @@ local LP           = Players.LocalPlayer
 local TOUCH = UIS.TouchEnabled and not UIS.KeyboardEnabled
 local SCALE = TOUCH and 0.9 or 1
 
-local Lib = { Version = "2.1", Accent = Color3.fromRGB(201, 255, 87), Hidden = false }
+local Lib = { Version = "2.2", Accent = Color3.fromRGB(201, 255, 87), Hidden = false }
 local REG, STATE, CONNS, TWEENS, IDS = {}, {}, {}, {}, {}
 
 local THEMES = {
@@ -195,40 +198,40 @@ function Lib:Notification(cfg)
 end
 Lib.Notify = Lib.Notification
 
--- row scaffold
+-- row scaffold  (v2.2: control column anchored INSIDE the row)
 local ROW_H = TOUCH and 38 or 34
 local CTRL_H = TOUCH and 24 or 20
 local function badgeLabel(parent, status)
-  if not status then return end
+  if not status then return nil, 0 end
   local s = tostring(status):lower()
-  if s ~= "v" and s ~= "b" then return end
-  return new("TextLabel", { Size = UDim2.fromOffset(14,12), BackgroundTransparency = 1,
-    Text = s:upper(), Font = Enum.Font.GothamBlack, TextSize = 8,
+  if s ~= "v" and s ~= "b" then return nil, 0 end
+  new("TextLabel", { Size = UDim2.fromOffset(14,12), Position = UDim2.new(0,0,0.5,-6),
+    BackgroundTransparency = 1, Text = s:upper(), Font = Enum.Font.GothamBlack, TextSize = 8,
     TextColor3 = BADGE_COL[s], TextXAlignment = Enum.TextXAlignment.Left, Parent = parent })
+  return true, 16
 end
 local function row(parent, name, desc, status)
   local r = new("Frame", { Size = UDim2.new(1,0,0,ROW_H), BackgroundColor3 = LINE,
     BackgroundTransparency = 1, BorderSizePixel = 0, Parent = parent })
   corner(r, 7)
-  local lb = new("Frame", { Size = UDim2.new(1,-96,1,0), BackgroundTransparency = 1, Parent = r })
-  new("UIListLayout", { Padding = UDim.new(0,1), VerticalAlignment = Enum.VerticalAlignment.Center, Parent = lb })
-  local nameRow = new("Frame", { Size = UDim2.new(1,0,0,13), BackgroundTransparency = 1, Parent = lb })
-  new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0,4),
-    VerticalAlignment = Enum.VerticalAlignment.Center, Parent = nameRow })
-  badgeLabel(nameRow, status)
-  new("TextLabel", { Size = UDim2.new(1,-18,0,13), BackgroundTransparency = 1, Text = name,
-    Font = Enum.Font.GothamSemibold, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left,
-    TextColor3 = TXT, TextTruncate = Enum.TextTruncate.AtEnd, Parent = nameRow })
-  if desc and desc ~= "" then
-    new("TextLabel", { Size = UDim2.new(1,0,0,11), BackgroundTransparency = 1, Text = desc,
-      Font = Enum.Font.Gotham, TextSize = 9, TextXAlignment = Enum.TextXAlignment.Left,
-      TextColor3 = DIM, TextTruncate = Enum.TextTruncate.AtEnd, Parent = lb })
-  end
-  local right = new("Frame", { Size = UDim2.new(0,96,1,0), Position = UDim2.new(1,0,0,0),
-    BackgroundTransparency = 1, Parent = r })
+  -- control column: anchored to the right edge, fully inside the row
+  local right = new("Frame", { Size = UDim2.new(0,92,1,0), AnchorPoint = Vector2.new(1,0),
+    Position = UDim2.new(1,-4,0,0), BackgroundTransparency = 1, Parent = r })
   new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0,6),
     HorizontalAlignment = Enum.HorizontalAlignment.Right,
     VerticalAlignment = Enum.VerticalAlignment.Center, Parent = right })
+  -- label column
+  local hasBadge, off = badgeLabel(r, status)
+  local nameL = new("TextLabel", { Size = UDim2.new(1,-104-off,0,13), Position = UDim2.new(0,off,0,3),
+    BackgroundTransparency = 1, Text = name,
+    Font = Enum.Font.GothamSemibold, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left,
+    TextColor3 = TXT, TextTruncate = Enum.TextTruncate.AtEnd, Parent = r })
+  if desc and desc ~= "" then
+    new("TextLabel", { Size = UDim2.new(1,-104-off,0,11), Position = UDim2.new(0,off,0,17),
+      BackgroundTransparency = 1, Text = desc,
+      Font = Enum.Font.Gotham, TextSize = 9, TextXAlignment = Enum.TextXAlignment.Left,
+      TextColor3 = DIM, TextTruncate = Enum.TextTruncate.AtEnd, Parent = r })
+  end
   r.MouseEnter:Connect(function() tw(r, 0.14, { BackgroundTransparency = 0.94 }) end)
   r.MouseLeave:Connect(function() tw(r, 0.14, { BackgroundTransparency = 1 }) end)
   REG[#REG+1] = { row = r, key = (tostring(name).." "..tostring(desc or "")):lower() }
@@ -280,11 +283,11 @@ function Lib:CreateWindow(cfg)
   corner(mark, 7)
   new("TextLabel", { Size = UDim2.fromScale(1,1), BackgroundTransparency = 1, Text = "N",
     Font = Enum.Font.GothamBlack, TextSize = 12, TextColor3 = INK, Parent = mark })
-  new("TextLabel", { Size = UDim2.new(1,-240,0,13), Position = UDim2.new(0,40,0,6),
+  new("TextLabel", { Size = UDim2.new(1,-250,0,13), Position = UDim2.new(0,40,0,6),
     BackgroundTransparency = 1, Text = cfg.Name or "Nebula Hub", Font = Enum.Font.GothamBold,
     TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = TXT,
     TextTruncate = Enum.TextTruncate.AtEnd, Parent = top })
-  new("TextLabel", { Size = UDim2.new(1,-240,0,11), Position = UDim2.new(0,40,0,21),
+  new("TextLabel", { Size = UDim2.new(1,-250,0,11), Position = UDim2.new(0,40,0,21),
     BackgroundTransparency = 1, Text = cfg.Subtitle or "", Font = Enum.Font.Gotham, TextSize = 9,
     TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = DIM,
     TextTruncate = Enum.TextTruncate.AtEnd, Parent = top })
@@ -312,7 +315,6 @@ function Lib:CreateWindow(cfg)
     return b
   end
 
-  -- hide bubble
   local bubble = new("TextButton", { Size = UDim2.fromOffset(42,42), Position = UDim2.new(0,14,1,-62),
     BackgroundColor3 = self.Accent, Text = "N", Font = Enum.Font.GothamBlack, TextSize = 16,
     TextColor3 = INK, AutoButtonColor = false, BorderSizePixel = 0, Visible = false, Parent = holder })
@@ -364,7 +366,6 @@ function Lib:CreateWindow(cfg)
     if input.KeyCode == Enum.KeyCode.RightShift then W:Toggle() end
   end))
 
-  -- window drag
   local dragging, dragOff
   top.InputBegan:Connect(function(i)
     if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
@@ -387,7 +388,6 @@ function Lib:CreateWindow(cfg)
     end
   end))
 
-  -- body + search
   local body = new("Frame", { Size = UDim2.new(1,0,1,-TOP_H), Position = UDim2.new(0,0,0,TOP_H),
     BackgroundTransparency = 1, Parent = cg })
   local searchWrap = new("Frame", { Size = UDim2.new(1,0,0,0), Position = UDim2.new(0,0,0,TOP_H),
@@ -414,7 +414,6 @@ function Lib:CreateWindow(cfg)
     end
   end)
 
-  -- mobile chips / desktop sidebar
   local side, scroll
   if TOUCH then
     side = new("ScrollingFrame", { Size = UDim2.new(1,-8,0,32), Position = UDim2.new(0,4,0,2),
@@ -478,7 +477,6 @@ function Lib:CreateWindow(cfg)
     task.delay(0.18, function() pcall(function() gui:Destroy() end) end)
   end
 
-  -- tabs
   function W:CreateTabSection(name)
     local S = {}
     local chipW = TOUCH and math.max(46, 12+#tostring(name)*6) or 0
@@ -582,7 +580,7 @@ function Lib:CreateWindow(cfg)
           local min = o.Min or (o.Range and o.Range[1]) or 0
           local max = o.Max or (o.Range and o.Range[2]) or 100
           local value = o.Default or min
-          local track = new("Frame", { Size = UDim2.new(0,54,0,4), BackgroundColor3 = LINE,
+          local track = new("Frame", { Size = UDim2.new(0,50,0,4), BackgroundColor3 = LINE,
             BackgroundTransparency = 0.82, BorderSizePixel = 0, Parent = right })
           corner(track, 99)
           local fill = new("Frame", { Size = UDim2.new(0,0,1,0), BackgroundColor3 = Lib.Accent,
@@ -595,7 +593,7 @@ function Lib:CreateWindow(cfg)
           local lbl = new("TextLabel", { Size = UDim2.new(0,22,1,0), BackgroundTransparency = 1,
             Text = tostring(value), Font = Enum.Font.GothamBold, TextSize = 9,
             TextColor3 = Lib.Accent, Parent = right })
-          local hit = new("TextButton", { Size = UDim2.new(0,62,1,0), BackgroundTransparency = 1,
+          local hit = new("TextButton", { Size = UDim2.new(0,56,1,0), BackgroundTransparency = 1,
             Text = "", ZIndex = 3, Parent = right })
           local function paint(v, silent)
             value = math.clamp(tonumber(v) or min, min, max)
@@ -642,12 +640,6 @@ function Lib:CreateWindow(cfg)
           b.MouseEnter:Connect(function() tw(b, 0.14, { BackgroundTransparency = 0.84, TextColor3 = Lib.Accent }) end)
           b.MouseLeave:Connect(function() tw(b, 0.14, { BackgroundTransparency = 0.92, TextColor3 = TXT }) end)
           b.MouseButton1Click:Connect(function()
-            local ripple = new("Frame", { Size = UDim2.fromOffset(10,10), AnchorPoint = Vector2.new(0.5,0.5),
-              Position = UDim2.new(0.5,0,0.5,0), BackgroundColor3 = TXT,
-              BackgroundTransparency = 0.6, BorderSizePixel = 0, Parent = b })
-            corner(ripple, 99)
-            tw(ripple, 0.45, { Size = UDim2.fromOffset(80,80), BackgroundTransparency = 1 })
-            task.delay(0.46, function() pcall(function() ripple:Destroy() end) end)
             if o.Callback then pcall(o.Callback) end
           end)
           return { Set = function(t) b.Text = tostring(t) end }
@@ -816,17 +808,22 @@ function Lib:CreateWindow(cfg)
     return S
   end
 
-  -- status tab
+  -- status tab (v2.2: plain stat rows, values anchored inside)
   function W:CreateStatusTab(o)
     o = o or {}
     local sec = W:CreateTabSection(o.Section or "Info")
     local tab = sec:CreateTab({ Name = o.Tab or "Status" })
     local gs = tab:CreateGroupbox({ Name = "Session" })
     local function statRow(label)
-      local _, right = row(gs._holder, label, "")
-      return new("TextLabel", { Size = UDim2.new(0,100,1,0), BackgroundTransparency = 1,
-        Text = "-", Font = Enum.Font.Code, TextSize = 10,
-        TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = self.Accent, Parent = right })
+      local r = new("Frame", { Size = UDim2.new(1,0,0,20), BackgroundTransparency = 1, Parent = gs._holder })
+      new("TextLabel", { Size = UDim2.new(0.45,0,1,0), BackgroundTransparency = 1, Text = label,
+        Font = Enum.Font.GothamSemibold, TextSize = 10, TextXAlignment = Enum.TextXAlignment.Left,
+        TextColor3 = DIM, Parent = r })
+      local v = new("TextLabel", { Size = UDim2.new(0.55,-4,1,0), AnchorPoint = Vector2.new(1,0),
+        Position = UDim2.new(1,0,0,0), BackgroundTransparency = 1, Text = "-",
+        Font = Enum.Font.Code, TextSize = 10, TextXAlignment = Enum.TextXAlignment.Right,
+        TextColor3 = self.Accent, Parent = r })
+      return v
     end
     local uUp, uFps, uPing = statRow("Uptime"), statRow("FPS"), statRow("Ping")
     local uGame, uMode = statRow("Game"), statRow("Input")
@@ -835,7 +832,7 @@ function Lib:CreateWindow(cfg)
       local ok, info = pcall(function()
         return game:GetService("MarketplaceService"):GetProductInfo(game.PlaceId)
       end)
-      uGame.Text = (ok and info and info.Name) and string.sub(info.Name, 1, 12) or ("#"..game.PlaceId)
+      uGame.Text = (ok and info and info.Name) and string.sub(info.Name, 1, 14) or ("#"..game.PlaceId)
     end)
     conn(RunService.Heartbeat:Connect(function()
       if not uUp.Parent then return end
@@ -858,7 +855,6 @@ function Lib:CreateWindow(cfg)
   return W
 end
 
--- teardown
 function Lib:Destroy()
   pcall(self.SaveConfig, self)
   for _, c in ipairs(CONNS) do pcall(function() c:Disconnect() end) end
