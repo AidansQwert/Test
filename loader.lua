@@ -1,7 +1,6 @@
---[[ Nebula Hub v6.3 · ONE LOADER
-     Detects the game, resolves its icon (cache -> repo asset -> Roblox CDN -> fallback),
-     then builds the matching module. Universal fallback everywhere else.
-     UI: NebulaUI v1.1, served from this same worker (/ui.lua), no third-party library. ]]
+--[[ Nebula Hub v7.0 · ONE LOADER
+     Game detection, icon resolution, registry-driven modules, universal fallback.
+     UI: NebulaUI v1.1 from this worker (/ui.lua). Registry: /lib/registry.lua. ]]
 
 local API       = "https://test.sharpscrutal.workers.dev"
 local ASSET_CDN = "https://raw.githubusercontent.com/AidansQwert/Test/main/assets/"
@@ -20,7 +19,7 @@ local VU         = game:GetService("VirtualUser")
 local Lighting   = game:GetService("Lighting")
 local LP         = Players.LocalPlayer
 
-local ST, CFG, SL = { run = {}, hbOrig = {} }, { speed = 16, jump = 50 }, nil
+local ST, CFG, SL = { run = {}, hbOrig = {}, hbSize = 2, espHealth = false }, { speed = 16, jump = 50 }, nil
 local ALIVE = true
 local CONNS, DRAW, espCache = {}, {}, {}
 local espOn, espBoxes = false, true
@@ -63,18 +62,15 @@ local function hwid()
 end
 
 local function char() return LP.Character end
-
 local function root()
   local c = char()
   return c and (c:FindFirstChild("HumanoidRootPart") or c:FindFirstChild("Torso"))
 end
-
 local function hum()
   local c = char()
   return c and c:FindFirstChildOfClass("Humanoid")
 end
 
--- one loop per key, never stacked
 local function once(key, ms, fn)
   if ST.run[key] then return end
   ST.run[key] = task.spawn(function()
@@ -86,22 +82,27 @@ local function once(key, ms, fn)
 end
 local function stop(key) ST.run[key] = nil end
 
--- generic UI click that does not assume a fixed gui name
-local function clickUI(keyword)
+local function clickUI(needles)
+  if type(needles) == "string" then needles = { needles } end
   local pg = LP:FindFirstChild("PlayerGui")
-  if not pg then return end
-  local needle = keyword:lower()
+  if not pg then return false end
   for _, gui in ipairs(pg:GetDescendants()) do
     if gui:IsA("TextButton") or gui:IsA("ImageButton") then
-      local label = gui:IsA("TextButton") and gui.Text or gui.Name
-      if tostring(label):lower():find(needle, 1, true) and gui.Visible then
-        pcall(function() gui:Click() end)
-        return true
+      if gui.Visible then
+        local label = (gui:IsA("TextButton") and gui.Text or gui.Name):lower()
+        for _, needle in ipairs(needles) do
+          if label:find(needle, 1, true) then
+            pcall(function() gui:Click() end)
+            return true
+          end
+        end
       end
     end
   end
   return false
 end
+
+local function rejoin() pcall(function() TPS:Teleport(game.PlaceId, LP) end) end
 
 --================ ICON =================
 local function assetify(path)
@@ -110,13 +111,11 @@ local function assetify(path)
   local ok, a = pcall(fn, path)
   return ok and a or nil
 end
-
 local function download(url)
   local ok, body = pcall(function() return game:HttpGet(url) end)
   if ok and type(body) == "string" and #body > 500 then return body end
   return nil
 end
-
 local function gameIcon(slug)
   local cache = "Nebula/icon_" .. tostring(game.PlaceId) .. ".png"
   if isfile and isfile(cache) then
@@ -157,30 +156,37 @@ local function attachESP(plr)
   local tag = Drawing.new("Text")
   tag.Size, tag.Center, tag.Outline = 13, true, true
   tag.Color = Color3.fromRGB(201, 255, 87)
+  local hp = Drawing.new("Text")
+  hp.Size, hp.Center, hp.Outline = 11, true, true
+  hp.Color = Color3.fromRGB(120, 255, 160)
   local box = Drawing.new("Square")
   box.Thickness, box.Filled, box.Color = 1, false, Color3.fromRGB(201, 255, 87)
   DRAW[#DRAW + 1] = tag
+  DRAW[#DRAW + 1] = hp
   DRAW[#DRAW + 1] = box
-  espCache[plr] = { tag = tag, box = box }
+  espCache[plr] = { tag = tag, hp = hp, box = box }
   track(RunService.RenderStepped:Connect(function()
-    local entry = espCache[plr]
-    if not entry then return end
+    if not espCache[plr] then return end
     local c = plr.Character
     local hrp = c and c:FindFirstChild("HumanoidRootPart")
     local h = c and c:FindFirstChildOfClass("Humanoid")
     if not espOn or not hrp or not h or h.Health <= 0 then
-      tag.Visible, box.Visible = false, false
+      tag.Visible, box.Visible, hp.Visible = false, false, false
       return
     end
     local cam = workspace.CurrentCamera
     local pos, onScreen = cam:WorldToViewportPoint(hrp.Position)
     if not onScreen then
-      tag.Visible, box.Visible = false, false
+      tag.Visible, box.Visible, hp.Visible = false, false, false
       return
     end
-    tag.Position = Vector2.new(pos.X, pos.Y - 26)
-    tag.Text = plr.Name .. " - " .. math.floor((cam.CFrame.Position - hrp.Position).Magnitude) .. "m"
+    local dist = math.floor((cam.CFrame.Position - hrp.Position).Magnitude)
+    tag.Position = Vector2.new(pos.X, pos.Y - 28)
+    tag.Text = plr.Name .. " - " .. dist .. "m"
     tag.Visible = true
+    hp.Position = Vector2.new(pos.X, pos.Y + 24)
+    hp.Text = math.floor(h.Health) .. "/" .. math.floor(h.MaxHealth)
+    hp.Visible = ST.espHealth
     local _, topY = cam:WorldToViewportPoint(hrp.Position + Vector3.new(0, 3, 0))
     local _, botY = cam:WorldToViewportPoint(hrp.Position - Vector3.new(0, 3, 0))
     box.Size = Vector2.new(46, math.abs(botY - topY))
@@ -196,17 +202,24 @@ local function setESP(on)
   else
     for plr, entry in pairs(espCache) do
       pcall(function() entry.tag:Remove() end)
+      pcall(function() entry.hp:Remove() end)
       pcall(function() entry.box:Remove() end)
       espCache[plr] = nil
     end
-    for i = #DRAW, 1, -1 do DRAW[i] = nil end
+    table.clear(DRAW)
   end
 end
 
 track(Players.PlayerAdded:Connect(function(p) if espOn then attachESP(p) end end))
 
 --================ AIM =================
-local AIM = { on = false, fov = 400, smooth = 4, wallCheck = false, silent = false, conn = nil, target = nil }
+local AIM = { on = false, fov = 400, smooth = 4, wallCheck = false, silent = false,
+  conn = nil, target = nil, bone = "Head", prediction = 0 }
+
+local function aimPoint(charRef)
+  local name = AIM.bone or "Head"
+  return charRef:FindFirstChild(name) or charRef:FindFirstChild("Head") or charRef:FindFirstChild("HumanoidRootPart")
+end
 
 local function bestTarget()
   local cam = workspace.CurrentCamera
@@ -214,9 +227,14 @@ local function bestTarget()
   local mid = Vector2.new(cam.ViewportSize.X / 2, cam.ViewportSize.Y / 2)
   for _, p in ipairs(Players:GetPlayers()) do
     if p ~= LP and p.Character then
-      local head = p.Character:FindFirstChild("Head")
-      if head then
-        local sp, onScreen = cam:WorldToViewportPoint(head.Position)
+      local part = aimPoint(p.Character)
+      local ph = p.Character:FindFirstChildOfClass("Humanoid")
+      if part and ph and ph.Health > 0 then
+        local predicted = part.Position
+        if AIM.prediction > 0 then
+          predicted = predicted + part.AssemblyLinearVelocity * (AIM.prediction * 0.12)
+        end
+        local sp, onScreen = cam:WorldToViewportPoint(predicted)
         if onScreen then
           local d = (Vector2.new(sp.X, sp.Y) - mid).Magnitude
           if d < bestDist then
@@ -224,10 +242,12 @@ local function bestTarget()
             if AIM.wallCheck then
               local par = RaycastParams.new()
               par.FilterDescendantsInstances = { LP.Character, cam }
-              local hit = workspace:Raycast(cam.CFrame.Position, head.Position - cam.CFrame.Position, par)
+              local hit = workspace:Raycast(cam.CFrame.Position, predicted - cam.CFrame.Position, par)
               visible = hit == nil or (hit.Instance and hit.Instance:IsDescendantOf(p.Character))
             end
-            if visible then best, bestDist = head, d end
+            if visible then
+              best, bestDist = { part = part, position = predicted }, d
+            end
           end
         end
       end
@@ -241,10 +261,10 @@ local function aimStart()
   AIM.conn = track(RunService.RenderStepped:Connect(function()
     if not AIM.on then return end
     local t = bestTarget()
-    AIM.target = t
+    AIM.target = t and t.part or nil
     if not t then return end
     local cam = workspace.CurrentCamera
-    local goal = CFrame.lookAt(cam.CFrame.Position, t.Position)
+    local goal = CFrame.lookAt(cam.CFrame.Position, t.position)
     cam.CFrame = AIM.silent and goal or cam.CFrame:Lerp(goal, math.clamp(1 / AIM.smooth, 0.05, 1))
   end))
 end
@@ -255,15 +275,16 @@ local function aimStop()
   AIM.silent = false
 end
 
-local function hitbox(on)
+local function hitbox(on, size)
   if on then
+    local pad = size or ST.hbSize or 2
     once("hitbox", 0.9, function()
       for _, p in ipairs(Players:GetPlayers()) do
         if p ~= LP and p.Character then
           for _, part in ipairs(p.Character:GetChildren()) do
             if part:IsA("BasePart") and not ST.hbOrig[part] then
               ST.hbOrig[part] = part.Size
-              part.Size = part.Size + Vector3.new(2, 2, 2)
+              part.Size = part.Size + Vector3.new(pad, pad, pad)
             end
           end
         end
@@ -271,406 +292,27 @@ local function hitbox(on)
     end)
   else
     stop("hitbox")
-    for part, size in pairs(ST.hbOrig) do pcall(function() part.Size = size end) end
+    for part, size0 in pairs(ST.hbOrig) do pcall(function() part.Size = size0 end) end
     table.clear(ST.hbOrig)
   end
 end
 
---================ feature descriptors =================
-local function T(name, desc, run) return { kind = "toggle", name = name, desc = desc, run = run } end
-local function S(name, desc, min, max, inc, def, run)
-  return { kind = "slider", name = name, desc = desc, min = min, max = max, inc = inc, def = def, run = run }
-end
-local function B(name, desc, run) return { kind = "button", name = name, desc = desc, run = run } end
-
-local function rejoin() pcall(function() TPS:Teleport(game.PlaceId, LP) end) end
-
 --================ REGISTRY =================
-local REGISTRY = {
-  { id = "sniperarena", label = "Sniper Arena", names = { "sniper arena", "sniper" }, placeIds = { 13557707560 }, features = {
-    T("Aimbot", "Locks onto the closest head", function(on) AIM.on = on; if on then aimStart() else aimStop() end end),
-    S("Aimbot FOV", "Target search radius", 50, 900, 10, 400, function(v) AIM.fov = v end),
-    S("Smoothing", "Higher = smoother", 1, 20, 1, 4, function(v) AIM.smooth = v end),
-    T("Wall Check", "Skip targets behind cover", function(on) AIM.wallCheck = on end),
-    T("Hitbox Expander", "Bigger enemy hitboxes", function(on) hitbox(on) end),
-    T("ESP", "Names, distance and boxes", function(on) setESP(on) end),
-    B("Refill Ammo", "Tops up the held weapon", function()
-      local tool = char() and char():FindFirstChildOfClass("Tool")
-      for _, v in ipairs(tool and tool:GetDescendants() or {}) do
-        if v:IsA("IntValue") and v.Name:lower():find("ammo") then v.Value = 999 end
-      end
-    end),
-    B("Teleport to Target", "Jumps to the aim target", function()
-      local t = AIM.target
-      if t and root() then root().CFrame = t.CFrame * CFrame.new(0, 2, 6) end
-    end)
-  } },
+local okReg, buildRegistry = pcall(function()
+  return loadstring(game:HttpGet(API .. "/registry.lua?v=" .. os.time()))()
+end)
+if not okReg or type(buildRegistry) ~= "function" then
+  warn("[Nebula] registry failed to load")
+  return
+end
 
-  { id = "bedwars", label = "BedWars", names = { "bedwars", "bed wars" }, placeIds = { 6872265039 }, features = {
-    T("Scaffold", "Places blocks under you", function(on)
-      if on then
-        once("scaffold", 0.08, function()
-          local r = root()
-          local tool = char() and char():FindFirstChildOfClass("Tool")
-          if not r or not tool then return end
-          pcall(function() tool:Activate() end)
-          local p = Instance.new("Part")
-          p.Size, p.Anchored, p.CanCollide = Vector3.new(4, 1, 4), true, true
-          p.CFrame = r.CFrame * CFrame.new(0, -3.4, 0)
-          p.Parent = workspace
-          task.delay(2, function() if p then p:Destroy() end end)
-        end)
-      else
-        stop("scaffold")
-      end
-    end),
-    T("Killaura", "Hits nearby players", function(on)
-      if on then
-        once("aura", 0.15, function()
-          local r = root()
-          if not r then return end
-          for _, p in ipairs(Players:GetPlayers()) do
-            if p ~= LP and p.Character then
-              local pr = p.Character:FindFirstChild("HumanoidRootPart")
-              local ph = p.Character:FindFirstChildOfClass("Humanoid")
-              if pr and ph and ph.Health > 0 and (pr.Position - r.Position).Magnitude < 18 then
-                local tool = char() and char():FindFirstChildOfClass("Tool")
-                if tool then tool:Activate() end
-                break
-              end
-            end
-          end
-        end)
-      else
-        stop("aura")
-      end
-    end),
-    T("ESP", "Player boxes", function(on) setESP(on) end),
-    T("No Fall", "Cancels fall damage", function(on) ST.noFall = on end),
-    B("Rejoin", "Back to a fresh server", rejoin)
-  } },
-
-  { id = "zombieattack", label = "Zombie Attack", names = { "zombie attack", "zombie" }, placeIds = { 12448937508 }, features = {
-    T("Auto Kill", "Chases and hits the nearest mob", function(on)
-      if on then
-        once("kill", 0.35, function()
-          local r, h = root(), hum()
-          if not r or not h then return end
-          for _, m in ipairs(workspace:GetChildren()) do
-            local mh = m:FindFirstChildOfClass("Humanoid")
-            local mr = m:FindFirstChild("HumanoidRootPart")
-            if mh and mr and mh.Health > 0 and m ~= char() then
-              r.CFrame = mr.CFrame * CFrame.new(0, 4, 3)
-              h:ChangeState(Enum.HumanoidStateType.Physics)
-              local tool = char():FindFirstChildOfClass("Tool")
-              if tool then tool:Activate() end
-              break
-            end
-          end
-        end)
-      else
-        stop("kill")
-      end
-    end),
-    T("ESP", "Mob and player boxes", function(on) setESP(on) end),
-    T("Infinite Jump", "Jump mid-air", function(on) ST.infJump = on end),
-    B("Rejoin", "Reload the server", rejoin)
-  } },
-
-  { id = "rivals", label = "Rivals", names = { "rivals" }, placeIds = {}, features = {
-    T("Silent Aim", "Snaps the shot, not the camera", function(on)
-      AIM.silent = on; AIM.on = on
-      if on then aimStart() else aimStop() end
-    end),
-    S("Aim FOV", "Target radius", 30, 600, 10, 160, function(v) AIM.fov = v end),
-    T("Hitbox Expander", "Enlarges enemy hitboxes", function(on) hitbox(on) end),
-    T("ESP", "Names and distance", function(on) setESP(on) end),
-    B("Rejoin", "Fresh server", rejoin)
-  } },
-
-  { id = "arsenal", label = "Arsenal", names = { "arsenal" }, placeIds = { 286090429 }, features = {
-    T("Aim Assist", "Soft lock on target", function(on) AIM.on = on; if on then aimStart() else aimStop() end end),
-    S("Aim FOV", "Target radius", 30, 600, 10, 200, function(v) AIM.fov = v end),
-    T("Wall Check", "Skip covered targets", function(on) AIM.wallCheck = on end),
-    T("ESP", "Player boxes", function(on) setESP(on) end),
-    B("Rejoin", "Fresh server", rejoin)
-  } },
-
-  { id = "murdermystery", label = "Murder Mystery 2", names = { "murder mystery" }, placeIds = { 142823291 }, features = {
-    T("Role ESP", "Shows murderer and sheriff", function(on)
-      if on then
-        once("role", 1.5, function()
-          for _, p in ipairs(Players:GetPlayers()) do
-            if p ~= LP then
-              local c = p.Character
-              if c and not c:FindFirstChild("NebulaRole") then
-                local knife, gun = false, false
-                for _, v in ipairs(c:GetChildren()) do
-                  if v:IsA("Tool") then
-                    if v.Name:lower():find("knife") then knife = true end
-                    if v.Name:lower():find("gun") then gun = true end
-                  end
-                end
-                local bb = Instance.new("BillboardGui")
-                bb.Name, bb.AlwaysOnTop = "NebulaRole", true
-                bb.Size, bb.StudsOffset = UDim2.new(0, 90, 0, 20), Vector3.new(0, 3.4, 0)
-                local txt = Instance.new("TextLabel", bb)
-                txt.Size, txt.BackgroundTransparency, txt.TextScaled = UDim2.new(1, 0, 1, 0), 1, true
-                if knife then
-                  txt.Text, txt.TextColor3 = "MURDERER", Color3.new(1, 0.3, 0.3)
-                elseif gun then
-                  txt.Text, txt.TextColor3 = "SHERIFF", Color3.new(0.4, 0.8, 1)
-                else
-                  txt.Text, txt.TextColor3 = "INNOCENT", Color3.new(1, 1, 1)
-                end
-                bb.Parent = c
-              end
-            end
-          end
-        end)
-      else
-        stop("role")
-        for _, p in ipairs(Players:GetPlayers()) do
-          local c = p.Character
-          local bb = c and c:FindFirstChild("NebulaRole")
-          if bb then bb:Destroy() end
-        end
-      end
-    end),
-    T("ESP", "Player boxes", function(on) setESP(on) end),
-    B("Collect Coins", "Grabs nearby coins", function()
-      local r = root()
-      if not r then return end
-      for _, v in ipairs(workspace:GetChildren()) do
-        if v.Name:lower():find("coin") and v:FindFirstChild("Handle") then r.CFrame = v.Handle.CFrame end
-      end
-    end)
-  } },
-
-  { id = "doors", label = "Doors", names = { "doors" }, placeIds = { 6516141723 }, features = {
-    T("Speed Boost", "Faster movement", function(on)
-      if on then
-        once("speed", 0.5, function()
-          local h = hum()
-          if h then h.WalkSpeed = ST.spdSpeed or 34 end
-        end)
-      else
-        stop("speed")
-        local h = hum(); if h then h.WalkSpeed = 16 end
-      end
-    end),
-    S("Speed Value", "Walk speed", 16, 80, 1, 34, function(v) ST.spdSpeed = v end),
-    B("Auto Interact", "Fires the nearest proximity prompt", function()
-      for _, v in ipairs(workspace:GetDescendants()) do
-        if v:IsA("ProximityPrompt") and v.Enabled then
-          pcall(function() fireproximityprompt(v) end)
-          break
-        end
-      end
-    end)
-  } },
-
-  { id = "solsrng", label = "Sol's RNG", names = { "sol's rng", "sols rng" }, placeIds = { 15532962292 }, features = {
-    T("Auto Roll", "Spams roll", function(on)
-      if on then once("roll", 0.4, function() clickUI("roll") end) else stop("roll") end
-    end),
-    T("Auto Use Potions", "Consumes potions on cooldown", function(on)
-      if on then once("potion", 2, function() clickUI("potion") end) else stop("potion") end
-    end),
-    T("Auto Craft", "Crafts available items", function(on)
-      if on then once("craft", 2, function() clickUI("craft") end) else stop("craft") end
-    end),
-    B("Rejoin", "Fresh server", rejoin)
-  } },
-
-  { id = "growagarden", label = "Grow a Garden", names = { "grow a garden" }, placeIds = { 126884695634066 }, features = {
-    T("Auto Plant", "Plants seeds", function(on)
-      if on then once("plant", 0.9, function() clickUI("plant") end) else stop("plant") end
-    end),
-    T("Auto Harvest", "Collects grown crops", function(on)
-      if on then once("harvest", 0.7, function() clickUI("harvest") end) else stop("harvest") end
-    end),
-    T("Auto Sell", "Sells inventory", function(on)
-      if on then once("sell", 1.5, function() clickUI("sell") end) else stop("sell") end
-    end),
-    T("Speed Boost", "Faster movement", function(on)
-      local h = hum(); if h then h.WalkSpeed = on and 40 or 16 end
-    end)
-  } },
-
-  { id = "stealabrainrot", label = "Steal a Brainrot", names = { "steal a brainrot" }, placeIds = { 109983668079237 }, features = {
-    T("Auto Steal", "Snatches nearby brainrots", function(on)
-      if on then
-        once("steal", 0.6, function()
-          local r = root()
-          if not r then return end
-          for _, v in ipairs(workspace:GetChildren()) do
-            local h = v:FindFirstChild("HumanoidRootPart")
-            if h and v ~= char() and (h.Position - r.Position).Magnitude < 22 then
-              r.CFrame = h.CFrame * CFrame.new(0, 2, 3)
-              break
-            end
-          end
-        end)
-      else
-        stop("steal")
-      end
-    end),
-    T("Auto Cash", "Collects cash pickups", function(on)
-      if on then
-        once("cash", 0.5, function()
-          local r = root()
-          if not r then return end
-          for _, v in ipairs(workspace:GetChildren()) do
-            if v.Name:lower():find("cash") and v:FindFirstChild("Handle") then r.CFrame = v.Handle.CFrame end
-          end
-        end)
-      else
-        stop("cash")
-      end
-    end),
-    T("Speed Boost", "Faster movement", function(on)
-      local h = hum(); if h then h.WalkSpeed = on and 38 or 16 end
-    end)
-  } },
-
-  { id = "tds", label = "Tower Defense Sim", names = { "tower defense" }, placeIds = { 3260590327 }, features = {
-    T("Auto Place", "Places the selected tower", function(on)
-      if on then once("place", 1, function() clickUI("place") end) else stop("place") end
-    end),
-    T("Auto Upgrade", "Upgrades placed towers", function(on)
-      if on then once("upgrade", 1.2, function() clickUI("upgrade") end) else stop("upgrade") end
-    end),
-    B("Rejoin", "Fresh server", rejoin)
-  } },
-
-  { id = "adoptme", label = "Adopt Me", names = { "adopt me" }, placeIds = { 920587237 }, features = {
-    T("Auto Task", "Completes job tasks", function(on)
-      if on then once("task", 1.4, function() clickUI("task") end) else stop("task") end
-    end),
-    T("Auto Feed", "Feeds your pet", function(on)
-      if on then once("feed", 2.5, function() clickUI("feed") end) else stop("feed") end
-    end),
-    T("Speed Boost", "Faster movement", function(on)
-      local h = hum(); if h then h.WalkSpeed = on and 36 or 16 end
-    end)
-  } },
-
-  { id = "fisch", label = "Fisch", names = { "fisch" }, placeIds = { 16732694052 }, features = {
-    T("Auto Cast", "Casts the rod", function(on)
-      if on then
-        once("cast", 1, function()
-          local tool = char() and char():FindFirstChildOfClass("Tool")
-          if tool then tool:Activate() end
-        end)
-      else
-        stop("cast")
-      end
-    end),
-    T("Auto Reel", "Reels instantly", function(on)
-      if on then once("reel", 0.3, function() clickUI("reel") end) else stop("reel") end
-    end),
-    T("Speed Boost", "Faster movement", function(on)
-      local h = hum(); if h then h.WalkSpeed = on and 34 or 16 end
-    end)
-  } },
-
-  { id = "bloxfruits", label = "Blox Fruits", names = { "blox fruits", "blox fruit" },
-    placeIds = { 2753915549, 4442272183, 7449423635 }, features = {
-    T("Auto Farm", "Chases and attacks enemies", function(on)
-      if on then
-        once("farm", 0.35, function()
-          local r, h = root(), hum()
-          if not r or not h or not workspace:FindFirstChild("Enemies") then return end
-          for _, m in ipairs(workspace.Enemies:GetChildren()) do
-            local mh = m:FindFirstChildOfClass("Humanoid")
-            local mr = m:FindFirstChild("HumanoidRootPart")
-            if mh and mr and mh.Health > 0 then
-              r.CFrame = mr.CFrame * CFrame.new(0, 6, 4)
-              h:ChangeState(Enum.HumanoidStateType.Physics)
-              local tool = char():FindFirstChildOfClass("Tool")
-              if tool then tool:Activate() end
-              break
-            end
-          end
-        end)
-      else
-        stop("farm")
-      end
-    end),
-    T("Auto Haki", "Keeps Buso equipped", function(on)
-      if on then
-        once("haki", 3, function()
-          local c = char()
-          if not c then return end
-          for _, v in ipairs(LP.Backpack:GetChildren()) do
-            if v.Name:find("Buso") or v.Name:find("Haki") then v.Parent = c end
-          end
-        end)
-      else
-        stop("haki")
-      end
-    end),
-    B("Teleport to Enemy", "Jumps to the first enemy", function()
-      local folder = workspace:FindFirstChild("Enemies")
-      local e = folder and folder:GetChildren()[1]
-      if e and e:FindFirstChild("HumanoidRootPart") and root() then
-        root().CFrame = e.HumanoidRootPart.CFrame * CFrame.new(0, 6, 4)
-      end
-    end),
-    B("Rejoin", "Fresh server", rejoin)
-  } },
-
-  { id = "petsim99", label = "Pet Sim 99", names = { "pet sim", "pet simulator" }, placeIds = { 8737899170 }, features = {
-    T("Auto Hatch", "Spams hatch", function(on)
-      if on then once("hatch", 0.7, function() clickUI("hatch") end) else stop("hatch") end
-    end),
-    T("Auto Dig", "Spams dig", function(on)
-      if on then once("dig", 0.6, function() clickUI("dig") end) else stop("dig") end
-    end),
-    T("Auto Click", "Clicks every 50ms", function(on)
-      if on then
-        once("click", 0.05, function()
-          VU:CaptureController()
-          VU:ClickButton1(Vector2.new())
-        end)
-      else
-        stop("click")
-      end
-    end),
-    B("Auto Rebirth", "Rebirths when possible", function() clickUI("rebirth") end),
-    B("Rejoin", "Reload the server", rejoin)
-  } },
-
-  { id = "bluelock", label = "Blue Lock Rivals", names = { "blue lock", "bluelock" }, placeIds = { 18691926863 }, features = {
-    T("Auto Goal", "Sticks to the ball", function(on)
-      if on then
-        once("goal", 0.25, function()
-          local ball = workspace:FindFirstChild("Ball")
-          local hb = ball and ball:FindFirstChild("Hitbox")
-          local r = root()
-          if r and hb then r.CFrame = hb.CFrame * CFrame.new(0, 3, 2) end
-        end)
-      else
-        stop("goal")
-      end
-    end),
-    T("Ball Magnet", "Pulls the ball to you", function(on)
-      if on then
-        once("magnet", 0.1, function()
-          local ball = workspace:FindFirstChild("Ball")
-          local hb = ball and ball:FindFirstChild("Hitbox")
-          local r = root()
-          if hb and r then hb.CFrame = r.CFrame * CFrame.new(0, 0, -3) end
-        end)
-      else
-        stop("magnet")
-      end
-    end),
-    T("Aim Assist", "Locks onto opponents", function(on) AIM.on = on; if on then aimStart() else aimStop() end end),
-    B("Rejoin", "Fresh server", rejoin)
-  } }
-}
+local REGISTRY = buildRegistry({
+  Players = Players, LP = LP, TPS = TPS, Http = Http, VU = VU, ST = ST,
+  RunService = RunService, UIS = UIS, Lighting = Lighting,
+  root = root, hum = hum, char = char, once = once, stop = stop,
+  clickUI = clickUI, rejoin = rejoin, AIM = AIM, setESP = setESP, hitbox = hitbox,
+  aimStart = aimStart, aimStop = aimStop,
+})
 
 --================ UI LIBRARY =================
 local okLib, Lib = pcall(function()
@@ -723,7 +365,6 @@ local function boot()
   local Window = Lib:CreateWindow({
     Name = "Nebula Hub",
     Subtitle = (detected and module.label or "Universal") .. " - key valid",
-    Icon = gameIcon(detected and module.id or nil) or FALLBACK_ICON,
   })
   getgenv().NebulaLoaded = Window
   Lib:EnableAutoSave("Nebula", "config.json")
@@ -736,20 +377,32 @@ local function boot()
 
   local function build(box, list)
     for _, f in ipairs(list) do
+      local label = f.status == "v" and "[V] " or (f.status == "b" and "[B] " or "")
       if f.kind == "toggle" then
-        box:CreateToggle({ Name = f.name, Description = f.desc, Default = false,
+        box:CreateToggle({ Name = label .. f.name, Description = f.desc, Default = false,
           Callback = function(v) pcall(f.run, v) end })
       elseif f.kind == "slider" then
-        box:CreateSlider({ Name = f.name, Description = f.desc, Min = f.min, Max = f.max,
+        box:CreateSlider({ Name = label .. f.name, Description = f.desc, Min = f.min, Max = f.max,
           Increment = f.inc, Default = f.def, Callback = function(v) pcall(f.run, v) end })
       elseif f.kind == "button" then
-        box:CreateButton({ Name = f.name, Description = f.desc, Callback = function() pcall(f.run) end })
+        box:CreateButton({ Name = label .. f.name, Description = f.desc,
+          Callback = function() pcall(f.run) end })
+      elseif f.kind == "input" then
+        box:CreateInput({ Name = label .. f.name, Description = f.desc, Default = f.def,
+          Callback = function(v) pcall(f.run, v) end })
+      elseif f.kind == "dropdown" then
+        box:CreateDropdown({ Name = label .. f.name, Description = f.desc, Options = f.options,
+          Default = f.def, Callback = function(v) pcall(f.run, v) end })
       end
     end
   end
 
   if detected then
-    build(group(Window:CreateTabSection(module.label):CreateTab({ Name = "Features" }), "Module"), module.features)
+    local tab = Window:CreateTabSection(module.label):CreateTab({ Name = "Features" })
+    local gb = group(tab, "Module")
+    if module.note then gb:CreateParagraph({ Content = module.note }) end
+    gb:CreateParagraph({ Content = "[V] verified logic  ·  [B] best effort" })
+    build(gb, module.features)
   else
     log("Game not recognised", "Universal mode enabled", 6)
   end
@@ -757,16 +410,14 @@ local function boot()
   local core = Window:CreateTabSection("General")
 
   local move = group(core:CreateTab({ Name = "Character" }), "Movement")
-  local speedSlider = move:CreateSlider({ Name = "Walk Speed", Min = 16, Max = 300, Default = CFG.speed,
-    Callback = function(v)
-      CFG.speed = v
-      local h = hum(); if h then h.WalkSpeed = v end
-    end })
-  move:CreateSlider({ Name = "Jump Power", Min = 50, Max = 500, Increment = 5, Default = CFG.jump,
-    Callback = function(v)
-      CFG.jump = v
-      local h = hum(); if h then h.UseJumpPower = true; h.JumpPower = v end
-    end })
+  move:CreateSlider({ Name = "Walk Speed", Min = 16, Max = 300, Default = CFG.speed, Callback = function(v)
+    CFG.speed = v
+    local h = hum(); if h then h.WalkSpeed = v end
+  end })
+  move:CreateSlider({ Name = "Jump Power", Min = 50, Max = 500, Increment = 5, Default = CFG.jump, Callback = function(v)
+    CFG.jump = v
+    local h = hum(); if h then h.UseJumpPower = true; h.JumpPower = v end
+  end })
 
   local flyConn, flyBV
   move:CreateToggle({ Name = "Fly", Default = false, Callback = function(on)
@@ -819,10 +470,9 @@ local function boot()
     Lighting.Ambient = on and Color3.fromRGB(180, 180, 180) or Color3.fromRGB(70, 70, 70)
     Lighting.Brightness = on and 3 or 1
   end })
-  visual:CreateColorPicker({ Name = "ESP Colour", Global = false, Default = Color3.fromRGB(201, 255, 87),
-    Callback = function(col)
-      for _, d in ipairs(DRAW) do pcall(function() d.Color = col end) end
-    end })
+  visual:CreateColorPicker({ Name = "ESP Colour", Default = Color3.fromRGB(201, 255, 87), Callback = function(col)
+    for _, d in ipairs(DRAW) do pcall(function() d.Color = col end) end
+  end })
 
   local util = group(core:CreateTab({ Name = "Utility" }), "Server")
   util:CreateButton({ Name = "Rejoin", Callback = rejoin })
@@ -848,12 +498,12 @@ local function boot()
     end))
   end })
 
-  local themeTab = group(core:CreateTab({ Name = "Interface" }), "Appearance")
-  themeTab:CreateDropdown({ Name = "Accent", Options = { "Lime", "Cyan", "Violet", "Rose", "Mono" },
+  local look = group(core:CreateTab({ Name = "Interface" }), "Appearance")
+  look:CreateDropdown({ Name = "Accent", Options = { "Lime", "Cyan", "Violet", "Rose", "Mono" },
     Default = "Lime", Callback = function(name) Lib:SetTheme(name) end })
-  themeTab:CreateKeybind({ Name = "Hide Key", Default = "RightShift" })
-  themeTab:CreateColorPicker({ Name = "Custom Accent", Global = true, Default = Lib.Accent })
-  themeTab:CreateToggle({ Name = "Hide Window", Default = false, Callback = function(on) Window:SetHidden(on) end })
+  look:CreateColorPicker({ Name = "Custom Accent", Global = true, Default = Lib.Accent })
+  look:CreateKeybind({ Name = "Hide Key", Default = "RightShift" })
+  look:CreateToggle({ Name = "Hide Window", Default = false, Callback = function(on) Window:SetHidden(on) end })
 
   local info = Window:CreateTabSection("Info"):CreateTab({ Name = "Status" }):CreateGroupbox({ Name = "Session" })
   info:CreateLabel({ Name = "Detected: " .. (detected and module.label or "unknown") })
