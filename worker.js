@@ -1,7 +1,7 @@
 /**
- * Nebula Keys API v6.2 — Cloudflare Worker
+ * Nebula Keys API v6.3 — Cloudflare Worker
  * Binding: KV | Secret: ADMIN_TOKEN | Optional: TURNSTILE_SECRET
- * No checkpoints: POST /api/claim issues a key immediately.
+ * POST /api/claim issues a key immediately. /ui.lua serves the interface library.
  */
 
 const CORS = {
@@ -12,11 +12,10 @@ const CORS = {
 };
 
 const REPO_RAW = "https://raw.githubusercontent.com/AidansQwert/Test/main/";
-const VERSION = "6.2";
+const VERSION = "6.3";
 const KEY_TTL = 60 * 60 * 24;
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
-// slug -> Roblox place id, used when an icon is not in KV or the repo
 const ICON_PID = {
   sniperarena: 13557707560, bedwars: 6872265039, zombieattack: 12448937508,
   rivals: 17621369855, arsenal: 286090429, murdermystery: 142823291,
@@ -79,7 +78,7 @@ const limited = g => json(
 
 async function verifyTurnstile(env, token, ip) {
   if (!env.TURNSTILE_SECRET) return true;
-  if (!token) return true; // page ships no widget yet, so don't hard-fail claims
+  if (!token) return true;
   const fd = new FormData();
   fd.append("secret", env.TURNSTILE_SECRET);
   fd.append("response", token);
@@ -125,7 +124,8 @@ async function handle(req, env) {
   }
   if (p === "/api/version") {
     const kvLoader = !!(await env.KV.get("loader"));
-    return json({ version: VERSION, loaderSource: kvLoader ? "kv" : "repo", ts: Date.now() });
+    const kvUi = !!(await env.KV.get("ui"));
+    return json({ version: VERSION, loaderSource: kvLoader ? "kv" : "repo", uiSource: kvUi ? "kv" : "repo", ts: Date.now() });
   }
 
   // --- static page ---
@@ -143,6 +143,14 @@ async function handle(req, env) {
     const res = await serveFile(req, env, "loader", "loader.lua", "text/plain; charset=utf-8", 300);
     if (res) return res;
     return text("-- loader.lua missing from repo", 500);
+  }
+
+  // interface library, same handling as the loader
+  if (p === "/ui.lua") {
+    await guard(env, "loader", ip);
+    const res = await serveFile(req, env, "ui", "lib/nebula-ui.lua", "text/plain; charset=utf-8", 300);
+    if (res) return res;
+    return text("-- lib/nebula-ui.lua missing from repo", 500);
   }
 
   if (p.startsWith("/assets/")) {
@@ -234,6 +242,15 @@ async function handle(req, env) {
     if (!body || body.length < 200) return json({ error: "Body too short" }, 400);
     await env.KV.put("loader", body);
     await caches.default.delete(new URL("/loader.lua", url).toString());
+    return json({ ok: true, bytes: body.length, version: VERSION });
+  }
+
+  if (p === "/api/admin/ui" && req.method === "POST") {
+    if (!isAdmin(req, env)) return json({ error: "Unauthorized" }, 401);
+    const body = await req.text();
+    if (!body || body.length < 200) return json({ error: "Body too short" }, 400);
+    await env.KV.put("ui", body);
+    await caches.default.delete(new URL("/ui.lua", url).toString());
     return json({ ok: true, bytes: body.length, version: VERSION });
   }
 
