@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Nebula — One Loader, Every Game</title>
-<meta name="description" content="One press, 17 modules, v7.0. Grab a 24h HWID-bound key, one loader for every supported game, with a per-game support board.">
+<meta name="description" content="One press, 17 modules, v7.1. Grab a 24h HWID-bound key, one loader for every supported game, with a public support board and break reports.">
 <style>
 :root{--bg:#0a0b0d;--bg2:#101215;--card:#14171b;--line:#22262c;--txt:#e9edf2;--dim:#8b949f;--accent:#c9ff57;--ok:#4ade80;--warn:#fbbf24;--bad:#f87171;--radius:14px;--max:1080px}
 html[data-theme="light"]{--bg:#f6f7f4;--bg2:#fff;--card:#fff;--line:#e2e5e0;--txt:#14171a;--dim:#5f6773}
@@ -52,7 +52,7 @@ section{padding:56px 0;border-bottom:1px solid var(--line)}
 .gicon{width:40px;height:40px;border-radius:10px;background:var(--bg2);border:1px solid var(--line);display:grid;place-items:center;font-size:19px;overflow:hidden;flex:0 0 auto}
 .gicon img{width:100%;height:100%;object-fit:cover}
 .gname{font-weight:700;font-size:14px}.gdesc{font-size:12px;color:var(--dim)}
-.state{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;padding:3px 8px;border-radius:6px;border:1px solid}
+.state{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;padding:3px 8px;border-radius:6px;border:1px solid;align-self:flex-start}
 .state.deep{color:var(--ok);border-color:rgba(74,222,128,.4);background:rgba(74,222,128,.1)}
 .state.mixed{color:var(--warn);border-color:rgba(251,191,36,.4);background:rgba(251,191,36,.1)}
 .state.thin{color:var(--bad);border-color:rgba(248,113,113,.4);background:rgba(248,113,113,.1)}
@@ -62,7 +62,8 @@ section{padding:56px 0;border-bottom:1px solid var(--line)}
 .flist li{display:flex;justify-content:space-between;gap:8px;font-size:12px;padding:4px 0;border-bottom:1px dashed var(--line)}
 .flist li span:last-child{font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
 .v{color:var(--ok)}.b{color:var(--warn)}
-.note{font-size:12px;color:var(--dim);border-left:2px solid var(--line);padding-left:10px;margin-top:8px}
+.rpbtn{align-self:flex-start;background:none;border:1px solid var(--line);color:var(--dim);border-radius:8px;font-size:11px;font-weight:700;padding:5px 10px;cursor:pointer;transition:.15s}
+.rpbtn:hover{color:var(--txt);border-color:var(--bad)}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--dim);margin-top:14px}
 pre{background:var(--bg2);border:1px solid var(--line);border-radius:11px;padding:14px;overflow:auto;font-size:12px;margin-top:16px}
 details{border:1px solid var(--line);border-radius:11px;padding:14px 16px;background:var(--card);margin-top:9px}
@@ -70,9 +71,9 @@ details summary{cursor:pointer;font-weight:650;font-size:14px}details p{margin-t
 footer{padding:30px 0;font-size:12px;color:var(--dim);display:flex;gap:14px;flex-wrap:wrap}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;place-items:center;z-index:60;padding:18px}
 .modal.on{display:grid}
-.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;width:100%;max-width:430px}
-.panel input{width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:9px;padding:10px;color:var(--txt);font-size:13px}
-.panel .out{margin-top:12px;font-family:ui-monospace,monospace;font-size:11px;white-space:pre-wrap;max-height:150px;overflow:auto;color:var(--dim)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;width:100%;max-width:460px;max-height:88vh;overflow:auto}
+.panel input,.panel textarea{width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:9px;padding:10px;color:var(--txt);font-size:13px;font-family:inherit;margin-top:10px;resize:vertical}
+.panel .out{margin-top:12px;font-family:ui-monospace,monospace;font-size:11px;white-space:pre-wrap;max-height:180px;overflow:auto;color:var(--dim)}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%) translateY(20px);opacity:0;background:var(--accent);color:#0a0b0d;font-weight:700;font-size:13px;padding:10px 18px;border-radius:999px;transition:.22s;z-index:70;pointer-events:none}
 .toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
 </style>
@@ -93,9 +94,9 @@ footer{padding:30px 0;font-size:12px;color:var(--dim);display:flex;gap:14px;flex
 <div class="wrap hero">
   <div class="hero-grid">
     <div>
-      <div class="pill">One press · <b id="ver">17</b> modules · <span class="dim">v7.0</span></div>
+      <div class="pill">One press · <b id="ver">17</b> modules · <span class="dim">v7.1</span></div>
       <h1>One press.<br>The script knows <em>your game.</em></h1>
-      <p class="lede">No checkpoints, no timers. Press once, the key appears, copy the loader, done. Every module is labelled verified or best effort, in public.</p>
+      <p class="lede">No checkpoints, no timers. Every module is labelled verified or best effort, and every label can be reported broken in two clicks.</p>
       <div class="actions">
         <a class="btn" href="#key">Get a Key</a>
         <a class="btn ghost" href="#board">Read the support board</a>
@@ -118,7 +119,7 @@ footer{padding:30px 0;font-size:12px;color:var(--dim);display:flex;gap:14px;flex
   <div class="wrap">
     <div class="eyebrow">01 — Support board</div>
     <h2>What actually <em>works</em></h2>
-    <p class="dim" style="margin-top:10px">Every feature is labelled before you run it. Click a card to expand the list.</p>
+    <p class="dim" style="margin-top:10px">Every feature is labelled before you run it. Click a card to expand, and report anything that stops working.</p>
     <div class="legend">
       <span><b class="v">verified</b> — client-side maths, survives updates</span>
       <span><b class="b">best effort</b> — depends on game internals, may break</span>
@@ -146,8 +147,8 @@ loadstring(game:HttpGet("https://test.sharpscrutal.workers.dev/loader.lua"))()</
     <div class="eyebrow">03 — FAQ</div>
     <h2>Questions, <em>answered</em></h2>
     <details><summary>Why are some features "best effort"?</summary><p>They click a button by its text or read a folder by its name. When a developer renames either, the module stops until the registry is updated. Verified features do not depend on names.</p></details>
+    <details><summary>What happens after I report something?</summary><p>The report lands in the worker KV with the game, the features you picked and your note. It stays 30 days and shows up under Admin → Reports, newest first.</p></details>
     <details><summary>My game is not listed</summary><p>Universal mode still runs: speed, jump, fly, ESP, noclip, fullbright, rejoin, server hop, anti-AFK.</p></details>
-    <details><summary>Key refused?</summary><p>Keys bind to one device. Grab a fresh key after switching device, and check the timer for expiry.</p></details>
     <details><summary>Can I hide the interface?</summary><p>Yes. The topbar button, the floating bubble and RightShift all toggle it.</p></details>
   </div>
 </section>
@@ -155,14 +156,26 @@ loadstring(game:HttpGet("https://test.sharpscrutal.workers.dev/loader.lua"))()</
 
 <footer class="wrap"><span class="mono">····</span><span>Nebula Hub</span><span class="dim" id="ver2"></span></footer>
 
+<div class="modal" id="report">
+  <div class="panel">
+    <h3 id="rTitle">Report a broken feature</h3>
+    <p class="dim" style="font-size:12px;margin-top:6px">Pick what broke. Reports stay 30 days.</p>
+    <div class="chips" id="rChips" style="margin-top:12px"></div>
+    <textarea id="rNote" placeholder="What happened? (optional, 400 chars)" maxlength="400"></textarea>
+    <div class="row"><button class="btn" id="rSend">Send report</button><button class="btn ghost" id="rCancel">Cancel</button></div>
+    <div class="out" id="rOut"></div>
+  </div>
+</div>
+
 <div class="modal" id="admin">
   <div class="panel">
     <h3>Admin</h3>
     <p class="dim" style="font-size:12px;margin:6px 0 12px">Bearer token, kept in this tab only.</p>
     <input id="aTok" placeholder="ADMIN_TOKEN" type="password">
     <div class="row"><button class="btn" id="aGen">Generate 10</button><button class="btn ghost" id="aStats">Stats</button></div>
+    <div class="row"><button class="btn ghost" id="aReports">Reports</button><button class="btn ghost" id="aClear">Clear reports</button></div>
     <div class="row"><input id="aIconId" placeholder="icon id, e.g. bloxfruits" style="flex:1"><button class="btn ghost" id="aIcon">Upload</button></div>
-    <input type="file" id="aFile" accept="image/png" style="margin-top:10px">
+    <input type="file" id="aFile" accept="image/png">
     <div class="out" id="aOut"></div>
     <div class="row"><button class="btn ghost" id="aClose">Close</button></div>
   </div>
@@ -212,7 +225,7 @@ const CFG = {
   ]
 };
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
-const LS = { key: "nk_v9", theme: "nk_theme" };
+const LS = { key: "nk_v10", theme: "nk_theme" };
 const LEVEL = { deep: ["Deep support", "deep"], mixed: ["Mixed", "mixed"], thin: ["Thin", "thin"] };
 
 let S = { key: "", exp: 0 };
@@ -223,8 +236,12 @@ const save = () => localStorage.setItem(LS.key, JSON.stringify(S));
 function toast(m) { const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), 1800); }
 function banner(m) { const b = $("#banner"); b.textContent = m; b.classList.toggle("on", !!m); }
 
-async function api(path, body) {
-  const r = await fetch(CFG.API + path, { method: body ? "POST" : "GET", headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+async function api(path, body, method) {
+  const r = await fetch(CFG.API + path, {
+    method: method || (body ? "POST" : "GET"),
+    headers: { "Content-Type": "application/json" },
+    body: body ? JSON.stringify(body) : undefined
+  });
   const d = await r.json().catch(() => ({}));
   if (!r.ok) { const e = new Error(d.error || ("HTTP " + r.status)); e.status = r.status; e.retryAfter = +(r.headers.get("Retry-After") || 0); throw e; }
   return d;
@@ -266,40 +283,80 @@ $("#getKey").onclick = async () => {
 $("#copyKey").onclick = () => copy(S.key, "Key");
 $("#copySnip").onclick = () => copy($("#snippet").value, "Loader");
 
+let filter = "all";
 function render() {
   const q = $("#q").value.trim().toLowerCase();
-  $("#games").innerHTML = CFG.GAMES.filter(g => !q || g.name.toLowerCase().includes(q)).map(g => {
+  const list = CFG.GAMES.filter(g => (filter === "all" || g.level === filter) && (!q || g.name.toLowerCase().includes(q)));
+  $("#games").innerHTML = list.map(g => {
     const [label, cls] = LEVEL[g.level];
     const icon = g.pid ? `<img src="assets/${g.id}.png" data-pid="${g.pid}" alt="${g.name}" loading="lazy">` : `<span>${g.emoji}</span>`;
     return `<article class="gcard">
       <div class="gtop"><div class="gicon">${icon}</div><div><div class="gname">${g.name}</div><div class="gdesc">${g.fx.length} features</div></div></div>
       <span class="state ${cls}">${label}</span>
       <ul class="flist">${g.fx.map(([n, s]) => `<li><span>${n}</span><span class="${s}">${s === "v" ? "verified" : "best effort"}</span></li>`).join("")}</ul>
+      <button class="rpbtn" data-report="${g.id}">⚠ Report broken</button>
     </article>`;
   }).join("");
-  $$("#games .gcard").forEach(c => c.onclick = () => c.classList.toggle("open"));
-  $$("#games img[data-pid]").forEach(img => img.onerror = () => { img.dataset.n = (img.dataset.n || 0) | 0; if (!img.dataset.n) { img.dataset.n = 1; img.src = CFG.CDN(img.dataset.pid); } else img.remove(); });
+  $$("#games .gcard").forEach(c => c.addEventListener("click", e => {
+    if (e.target.closest("[data-report]")) return;
+    c.classList.toggle("open");
+  }));
+  $$("#games [data-report]").forEach(b => b.onclick = e => { e.stopPropagation(); openReport(b.dataset.report); });
+  $$("#games img[data-pid]").forEach(img => img.onerror = () => {
+    img.dataset.n = (img.dataset.n || 0) | 0;
+    if (!img.dataset.n) { img.dataset.n = 1; img.src = CFG.CDN(img.dataset.pid); } else img.remove();
+  });
 }
 $("#q").oninput = render;
 $("#chips").innerHTML = [["all","All"],["deep","Deep"],["mixed","Mixed"],["thin","Thin"]]
   .map(([k, l], i) => `<button class="chip${i ? "" : " on"}" data-l="${k}">${l}</button>`).join("");
 $$("#chips .chip").forEach(c => c.onclick = () => {
+  filter = c.dataset.l;
   $$("#chips .chip").forEach(x => x.classList.toggle("on", x === c));
-  const l = c.dataset.l;
-  $$("#games .gcard").forEach((card, i) => {
-    card.style.display = l === "all" || CFG.GAMES.filter(g => !$("#q").value || g.name.toLowerCase().includes($("#q").value.toLowerCase()))[i]?.level === l ? "" : "none";
-  });
+  render();
 });
+
+/* report */
+let reportGame = null;
+function openReport(id) {
+  const g = CFG.GAMES.find(x => x.id === id);
+  if (!g) return;
+  reportGame = g;
+  $("#rTitle").textContent = "Report: " + g.name;
+  $("#rOut").textContent = "";
+  $("#rNote").value = "";
+  $("#rChips").innerHTML = g.fx.map(([n], i) => `<button class="chip" data-f="${i}">${n}</button>`).join("");
+  $$("#rChips .chip").forEach(c => c.onclick = () => c.classList.toggle("on"));
+  $("#report").classList.add("on");
+}
+$("#rCancel").onclick = () => $("#report").classList.remove("on");
+$("#report").onclick = e => { if (e.target.id === "report") $("#report").classList.remove("on"); };
+$("#rSend").onclick = async () => {
+  const picked = $$("#rChips .chip.on").map(c => c.textContent);
+  if (!picked.length) return $("#rOut").textContent = "Pick at least one feature.";
+  $("#rSend").disabled = true;
+  try {
+    const r = await api("/api/report", { game: reportGame.id, features: picked, note: $("#rNote").value });
+    $("#rOut").textContent = "Sent. Reference " + r.id;
+    toast("Report sent");
+    setTimeout(() => $("#report").classList.remove("on"), 1200);
+  } catch (e) {
+    $("#rOut").textContent = e.status === 429 ? `Rate limited, wait ${e.retryAfter || 30}s.` : e.message;
+  }
+  $("#rSend").disabled = false;
+};
+
 $("#theme").onclick = () => {
   const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
   document.documentElement.dataset.theme = next; localStorage.setItem(LS.theme, next);
 };
 document.documentElement.dataset.theme = localStorage.getItem(LS.theme) || "dark";
 
+/* admin */
 const adm = { tok: sessionStorage.getItem("nk_adm") || "" };
 const adminOut = v => $("#aOut").textContent = typeof v === "string" ? v : JSON.stringify(v, null, 2);
-const adminReq = (path, body) => fetch(CFG.API + path, {
-  method: body ? "POST" : "GET",
+const adminReq = (path, body, method) => fetch(CFG.API + path, {
+  method: method || (body ? "POST" : "GET"),
   headers: { "Content-Type": "application/json", Authorization: "Bearer " + adm.tok },
   body: body ? JSON.stringify(body) : undefined
 }).then(async r => { const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || ("HTTP " + r.status)); return d; });
@@ -308,6 +365,15 @@ $("#aTok").value = adm.tok;
 $("#aTok").oninput = e => { adm.tok = e.target.value.trim(); sessionStorage.setItem("nk_adm", adm.tok); };
 $("#aGen").onclick = async () => { try { adminOut((await adminReq("/api/admin/generate", { count: 10 })).keys.join("\n")); } catch (e) { adminOut(e.message); } };
 $("#aStats").onclick = async () => { try { adminOut(await adminReq("/api/admin/stats")); } catch (e) { adminOut(e.message); } };
+$("#aReports").onclick = async () => {
+  try {
+    const d = await adminReq("/api/admin/reports");
+    adminOut(d.count ? d.reports.map(r => `${new Date(r.at).toLocaleString()} · ${r.game} · ${r.features.join(", ")}${r.note ? "\n  " + r.note : ""}`).join("\n\n") : "No reports");
+  } catch (e) { adminOut(e.message); }
+};
+$("#aClear").onclick = async () => {
+  try { adminOut(await adminReq("/api/admin/reports", null, "DELETE")); } catch (e) { adminOut(e.message); }
+};
 $("#aIcon").onclick = async () => {
   const id = $("#aIconId").value.trim().toLowerCase(), f = $("#aFile").files[0];
   if (!id || !f) return adminOut("Need an id and a PNG");
@@ -322,7 +388,7 @@ $("#aClose").onclick = () => $("#admin").classList.remove("on");
 $("#admin").onclick = e => { if (e.target.id === "admin") $("#admin").classList.remove("on"); };
 addEventListener("keydown", e => {
   if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "a") $("#admin").classList.add("on");
-  if (e.key === "Escape") $("#admin").classList.remove("on");
+  if (e.key === "Escape") { $("#admin").classList.remove("on"); $("#report").classList.remove("on"); }
 });
 
 $("#howSnip").textContent = `getgenv().NebulaKey = "YOUR-KEY"\nloadstring(game:HttpGet("${CFG.LOADER}"))()`;
