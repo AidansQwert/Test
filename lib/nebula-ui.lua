@@ -1,8 +1,8 @@
---[[ NebulaUI v1.1 · self-contained Luau interface library
-     Single file, zero external dependencies, no loadstring chain.
-     Features: animated window, touch + mouse drag, hide bubble, keybind,
-     search, notifications, toggles, sliders, buttons, inputs, dropdowns,
-     keybinds, color pickers, config auto-save.
+--[[ NebulaUI v1.3 · self-contained Luau interface library
+     v1.3: fixed nil Accent in groupbox methods (controls failed to build),
+     dropped CanvasGroup (input sink), search no longer overlaps topbar,
+     ASCII-safe glyphs, Active window for reliable input.
+     Single file, zero external dependencies.
      API: CreateWindow / CreateTabSection / CreateTab / CreateGroupbox /
           CreateToggle / CreateSlider / CreateButton / CreateInput /
           CreateLabel / CreateParagraph / CreateDivider / CreateDropdown /
@@ -18,7 +18,7 @@ local HttpService  = game:GetService("HttpService")
 local LP           = Players.LocalPlayer
 local TOUCH        = UIS.TouchEnabled and not UIS.KeyboardEnabled
 
-local Lib = { Version = "1.1", Accent = Color3.fromRGB(201, 255, 87), Hidden = false }
+local Lib = { Version = "1.3", Accent = Color3.fromRGB(201, 255, 87), Hidden = false }
 local REG, STATE, CONNS, TWEENS, IDS = {}, {}, {}, {}, {}
 
 local THEMES = {
@@ -42,7 +42,7 @@ local INK = Color3.fromRGB(8, 10, 12)
 --================ instance helpers =================
 local function new(class, props, kids)
   local o = Instance.new(class)
-  for k, v in pairs(props or {}) do if k ~= "Parent" then o[k] = v end end
+  for k, v in pairs(props or {}) do if k ~= "Parent" and v ~= nil then o[k] = v end end
   for _, c in ipairs(kids or {}) do c.Parent = o end
   if props and props.Parent then o.Parent = props.Parent end
   return o
@@ -152,13 +152,13 @@ function Lib:Notification(cfg)
     BackgroundColor3 = BG2, BorderSizePixel = 0, ClipsDescendants = true, Parent = nstack })
   corner(card, 10); stroke(card, LINE, 1, 0.75)
   local bar = new("Frame", { Size = UDim2.new(1, 0, 0, 2), Position = UDim2.new(0, 0, 1, -2),
-    BackgroundColor3 = self.Accent, BorderSizePixel = 0, Parent = card })
+    BackgroundColor3 = Lib.Accent, BorderSizePixel = 0, Parent = card })
   local body = new("Frame", { Size = UDim2.new(1, -18, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
     Position = UDim2.new(0, 9, 0, 8), BackgroundTransparency = 1, Parent = card })
   new("UIListLayout", { Padding = UDim.new(0, 2), Parent = body })
   new("TextLabel", { Size = UDim2.new(1, 0, 0, 13), BackgroundTransparency = 1,
     Font = Enum.Font.GothamBold, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left,
-    TextColor3 = self.Accent, Text = cfg.Title or "Nebula", Parent = body })
+    TextColor3 = Lib.Accent, Text = cfg.Title or "Nebula", Parent = body })
   new("TextLabel", { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
     BackgroundTransparency = 1, Font = Enum.Font.Gotham, TextSize = 10, TextWrapped = true,
     TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = DIM, Text = cfg.Description or "", Parent = body })
@@ -224,10 +224,11 @@ function Lib:CreateWindow(cfg)
     DisplayOrder = 9999, Parent = (gethui and gethui()) or game:GetService("CoreGui") })
   local holder = new("Frame", { Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Parent = gui })
 
-  local cg = new("CanvasGroup", { BackgroundColor3 = BG, BackgroundTransparency = 0.02,
-    BorderSizePixel = 0, ClipsDescendants = true, Parent = holder })
+  -- Frame instead of CanvasGroup: CanvasGroup sinks input on some platforms
+  local cg = new("Frame", { BackgroundColor3 = BG, BackgroundTransparency = 0.02,
+    BorderSizePixel = 0, ClipsDescendants = true, Active = true, Parent = holder })
   corner(cg, 14)
-  local winStroke = stroke(cg, self.Accent, 1, 0.82)
+  local winStroke = stroke(cg, Lib.Accent, 1, 0.82)
   local scale = new("UIScale", { Scale = TOUCH and 0.82 or 1, Parent = cg })
 
   local function fit()
@@ -241,15 +242,15 @@ function Lib:CreateWindow(cfg)
   conn(workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(function() pcall(fit) end))
 
   scale.Scale = (TOUCH and 0.82 or 1) * 0.9
-  cg.GroupTransparency = 1
+  cg.BackgroundTransparency = 1
   tw(scale, 0.3, { Scale = TOUCH and 0.82 or 1 }, Enum.EasingStyle.Back)
-  tw(cg, 0.24, { GroupTransparency = 0 })
+  tw(cg, 0.24, { BackgroundTransparency = 0.02 })
 
   -- topbar
   local top = new("Frame", { Size = UDim2.new(1, 0, 0, 40), BackgroundColor3 = BG2,
-    BackgroundTransparency = 0.3, BorderSizePixel = 0, Parent = cg })
+    BackgroundTransparency = 0.3, BorderSizePixel = 0, Active = true, Parent = cg })
   local mark = new("Frame", { Size = UDim2.fromOffset(20, 20), Position = UDim2.new(0, 10, 0.5, -10),
-    BackgroundColor3 = self.Accent, BorderSizePixel = 0, Parent = top })
+    BackgroundColor3 = Lib.Accent, BorderSizePixel = 0, Parent = top })
   corner(mark, 6)
   new("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "N",
     Font = Enum.Font.GothamBlack, TextSize = 11, TextColor3 = INK, Parent = mark })
@@ -278,35 +279,35 @@ function Lib:CreateWindow(cfg)
 
   -- hide bubble
   local bubble = new("TextButton", { Size = UDim2.fromOffset(40, 40), Position = UDim2.new(0, 14, 1, -58),
-    BackgroundColor3 = self.Accent, Text = "N", Font = Enum.Font.GothamBlack, TextSize = 15,
+    BackgroundColor3 = Lib.Accent, Text = "N", Font = Enum.Font.GothamBlack, TextSize = 15,
     TextColor3 = INK, AutoButtonColor = false, BorderSizePixel = 0, Visible = false, Parent = holder })
-  corner(bubble, 13); stroke(bubble, self.Accent, 1, 0.5)
+  corner(bubble, 13); stroke(bubble, Lib.Accent, 1, 0.5)
 
   local hidden = false
   function W:SetHidden(state)
     if hidden == state then return end
     hidden, Lib.Hidden = state, state
     if state then
-      tw(cg, 0.18, { GroupTransparency = 1 })
       tw(scale, 0.18, { Scale = (TOUCH and 0.82 or 1) * 0.88 })
+      tw(cg, 0.16, { BackgroundTransparency = 1 })
       task.delay(0.18, function() if hidden then cg.Visible = false end end)
       bubble.Visible = true
       tw(bubble, 0.22, { Size = UDim2.fromOffset(40, 40) }, Enum.EasingStyle.Back)
       self:Notification({ Title = "Interface hidden", Description = "Tap the bubble to bring it back" })
     else
       cg.Visible = true
-      tw(cg, 0.22, { GroupTransparency = 0 })
+      tw(cg, 0.22, { BackgroundTransparency = 0.02 })
       tw(scale, 0.24, { Scale = TOUCH and 0.82 or 1 }, Enum.EasingStyle.Back)
       tw(bubble, 0.16, { Size = UDim2.fromOffset(0, 0) })
       task.delay(0.16, function() if not hidden then bubble.Visible = false end end)
     end
   end
   function W:Toggle() self:SetHidden(not hidden) end
-  bubble.MouseButton1Click:Connect(function() self:SetHidden(false) end)
+  bubble.MouseButton1Click:Connect(function() W:SetHidden(false) end)
 
   conn(UIS.InputBegan:Connect(function(input, gp)
     if gp then return end
-    if input.KeyCode == Enum.KeyCode.RightShift then self:Toggle() end
+    if input.KeyCode == Enum.KeyCode.RightShift then W:Toggle() end
   end))
 
   -- drag
@@ -331,17 +332,24 @@ function Lib:CreateWindow(cfg)
     end
   end))
 
+  -- body container (search sits between topbar and body)
+  local BODY_Y = 40
+  local body = new("Frame", { Size = UDim2.new(1, 0, 1, -BODY_Y), Position = UDim2.new(0, 0, 0, BODY_Y),
+    BackgroundTransparency = 1, Parent = cg })
+
   -- search
-  local searchWrap = new("Frame", { Size = UDim2.new(1, 0, 0, 0), ClipsDescendants = true,
-    BackgroundColor3 = BG2, BackgroundTransparency = 1, Parent = cg })
+  local searchWrap = new("Frame", { Size = UDim2.new(1, 0, 0, 0), Position = UDim2.new(0, 0, 0, BODY_Y),
+    ClipsDescendants = true, BackgroundColor3 = BG2, BackgroundTransparency = 1, ZIndex = 5, Parent = cg })
   local q = new("TextBox", { Size = UDim2.new(1, -18, 1, 0), Position = UDim2.new(0, 9, 0, 0),
     BackgroundTransparency = 1, PlaceholderText = "Search features...", Font = Enum.Font.Gotham,
     TextSize = 10, TextColor3 = TXT, PlaceholderColor3 = DIM, Text = "",
-    ClearTextOnFocus = false, TextXAlignment = Enum.TextXAlignment.Left, Parent = searchWrap })
+    ClearTextOnFocus = false, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 5, Parent = searchWrap })
   local searchOpen = false
   local function setSearch(open)
     searchOpen = open
     tw(searchWrap, 0.2, { Size = UDim2.new(1, 0, 0, open and 26 or 0) })
+    tw(body, 0.2, { Position = UDim2.new(0, 0, 0, open and BODY_Y + 26 or BODY_Y),
+      Size = UDim2.new(1, 0, 1, open and -(BODY_Y + 26) or -BODY_Y) })
     if not open then
       q.Text = ""
       for _, t in ipairs(REG) do t.row.Visible = true end
@@ -354,9 +362,7 @@ function Lib:CreateWindow(cfg)
     end
   end)
 
-  -- body
-  local body = new("Frame", { Size = UDim2.new(1, 0, 1, -40), Position = UDim2.new(0, 0, 0, 40),
-    BackgroundTransparency = 1, Parent = cg })
+  -- sidebar + content
   local side = new("Frame", { Size = UDim2.new(0, 118, 1, 0), BackgroundColor3 = BG,
     BackgroundTransparency = 0.4, BorderSizePixel = 0, Parent = body })
   pad(side, 6, 5)
@@ -365,24 +371,25 @@ function Lib:CreateWindow(cfg)
     BackgroundTransparency = 1, Parent = body })
   local scroll = new("ScrollingFrame", { Size = UDim2.new(1, -8, 1, -8), Position = UDim2.new(0, 6, 0, 4),
     BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 3,
-    ScrollBarImageColor3 = self.Accent, CanvasSize = UDim2.new(),
+    ScrollBarImageColor3 = Lib.Accent, CanvasSize = UDim2.new(),
     AutomaticCanvasSize = Enum.AutomaticSize.Y, Parent = content })
   new("UIListLayout", { Padding = UDim.new(0, 7), Parent = scroll })
 
-  iconBtn("⌕", -110, function() setSearch(not searchOpen) end)
-  iconBtn("◍", -82, function()
-    self:Notification({ Title = "Nebula", Description = "No new notifications" })
+  -- ASCII-safe glyphs (emoji/unicode glyphs render as boxes on some fonts)
+  iconBtn("S", -110, function() setSearch(not searchOpen) end)
+  iconBtn("N", -82, function()
+    Lib:Notification({ Title = "Nebula", Description = "No new notifications" })
   end)
   local collapsed = false
-  iconBtn("–", -54, function()
+  iconBtn("_", -54, function()
     collapsed = not collapsed
     local vp = workspace.CurrentCamera.ViewportSize
     tw(cg, 0.22, { Size = UDim2.fromOffset(cg.Size.X.Offset,
       collapsed and 40 or math.min(TOUCH and 400 or 430, vp.Y - 40)) })
   end)
-  local hideBtn = iconBtn("◐", -26, function() self:SetHidden(true) end)
+  local hideBtn = iconBtn("X", -26, function() W:SetHidden(true) end)
   hideBtn.TextColor3 = INK
-  hideBtn.BackgroundColor3 = self.Accent
+  hideBtn.BackgroundColor3 = Lib.Accent
   hideBtn.BackgroundTransparency = 0
 
   W.Gui, W.Frame, W.Holder = gui, cg, holder
@@ -395,7 +402,7 @@ function Lib:CreateWindow(cfg)
 
   function W:Destroy()
     pcall(Lib.SaveConfig, Lib)
-    tw(cg, 0.16, { GroupTransparency = 1 })
+    tw(cg, 0.16, { BackgroundTransparency = 1 })
     task.delay(0.18, function() pcall(function() gui:Destroy() end) end)
   end
 
@@ -408,7 +415,7 @@ function Lib:CreateWindow(cfg)
       BorderSizePixel = 0, Parent = side })
     corner(btn, 7)
     local bar = new("Frame", { Size = UDim2.new(0, 2, 0, 0), Position = UDim2.new(0, 0, 0.5, 0),
-      BackgroundColor3 = self.Accent, BorderSizePixel = 0, Parent = btn })
+      BackgroundColor3 = Lib.Accent, BorderSizePixel = 0, Parent = btn })
     corner(bar, 2)
     REG[#REG + 1] = { row = btn, key = tostring(name):lower() }
 
@@ -435,7 +442,7 @@ function Lib:CreateWindow(cfg)
       local panel = new("Frame", { Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1,
         Visible = false, Parent = scroll })
       local sub = new("TextButton", { Size = UDim2.new(1, 0, 0, 20), BackgroundTransparency = 1,
-        Text = "  ▸ " .. (tcfg.Name or "Tab"), Font = Enum.Font.GothamBold, TextSize = 10,
+        Text = "  > " .. (tcfg.Name or "Tab"), Font = Enum.Font.GothamBold, TextSize = 10,
         TextColor3 = DIM, TextXAlignment = Enum.TextXAlignment.Left, AutoButtonColor = false, Parent = side })
       local rec = { panel = panel, btn = sub, bar = bar }
       pages[#pages + 1] = rec
@@ -462,7 +469,7 @@ function Lib:CreateWindow(cfg)
         function G:CreateToggle(o)
           local _, right = row(holderF, o.Name, o.Description)
           local state = o.Default and true or false
-          local sw = new("Frame", { Size = UDim2.fromOffset(30, 16), BackgroundColor3 = self.Accent,
+          local sw = new("Frame", { Size = UDim2.fromOffset(30, 16), BackgroundColor3 = Lib.Accent,
             BackgroundTransparency = state and 0 or 0.86, BorderSizePixel = 0, Parent = right })
           corner(sw, 99)
           local knob = new("Frame", { Size = UDim2.fromOffset(12, 12),
@@ -471,7 +478,7 @@ function Lib:CreateWindow(cfg)
             BorderSizePixel = 0, Parent = sw })
           corner(knob, 99)
           local hit = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1,
-            Text = "", Parent = sw })
+            Text = "", ZIndex = 3, Parent = sw })
           local function apply(v, silent)
             state = v and true or false
             tw(sw, 0.18, { BackgroundTransparency = state and 0 or 0.86 })
@@ -496,7 +503,7 @@ function Lib:CreateWindow(cfg)
           local track = new("Frame", { Size = UDim2.new(0, 54, 0, 4), BackgroundColor3 = LINE,
             BackgroundTransparency = 0.82, BorderSizePixel = 0, Parent = right })
           corner(track, 99)
-          local fill = new("Frame", { Size = UDim2.new(0, 0, 1, 0), BackgroundColor3 = self.Accent,
+          local fill = new("Frame", { Size = UDim2.new(0, 0, 1, 0), BackgroundColor3 = Lib.Accent,
             BorderSizePixel = 0, Parent = track })
           corner(fill, 99)
           local kn = new("Frame", { Size = UDim2.fromOffset(9, 9), AnchorPoint = Vector2.new(0.5, 0.5),
@@ -504,9 +511,9 @@ function Lib:CreateWindow(cfg)
           corner(kn, 99)
           local lbl = new("TextLabel", { Size = UDim2.new(0, 20, 1, 0), BackgroundTransparency = 1,
             Text = tostring(value), Font = Enum.Font.GothamBold, TextSize = 9,
-            TextColor3 = self.Accent, Parent = right })
+            TextColor3 = Lib.Accent, Parent = right })
           local hit = new("TextButton", { Size = UDim2.new(0, 54, 1, 0), BackgroundTransparency = 1,
-            Text = "", Parent = right })
+            Text = "", ZIndex = 3, Parent = right })
           local function paint(v, silent)
             value = math.clamp(tonumber(v) or min, min, max)
             local a = (value - min) / math.max(max - min, 0.001)
@@ -549,7 +556,7 @@ function Lib:CreateWindow(cfg)
             TextSize = 9, TextColor3 = TXT, AutoButtonColor = false, ClipsDescendants = true,
             BorderSizePixel = 0, Parent = right })
           corner(b, 7); stroke(b, LINE, 1, 0.85)
-          b.MouseEnter:Connect(function() tw(b, 0.14, { BackgroundTransparency = 0.84, TextColor3 = self.Accent }) end)
+          b.MouseEnter:Connect(function() tw(b, 0.14, { BackgroundTransparency = 0.84, TextColor3 = Lib.Accent }) end)
           b.MouseLeave:Connect(function() tw(b, 0.14, { BackgroundTransparency = 0.92, TextColor3 = TXT }) end)
           b.MouseButton1Click:Connect(function()
             local ripple = new("Frame", { Size = UDim2.fromOffset(10, 10), AnchorPoint = Vector2.new(0.5, 0.5),
@@ -573,7 +580,7 @@ function Lib:CreateWindow(cfg)
             PlaceholderText = o.Placeholder or "", Font = Enum.Font.Gotham, TextSize = 9,
             TextColor3 = TXT, PlaceholderColor3 = DIM, Text = o.Default or "",
             ClearTextOnFocus = false, Parent = box })
-          tb.Focused:Connect(function() bs.Transparency = 0.3; bs.Color = self.Accent end)
+          tb.Focused:Connect(function() bs.Transparency = 0.3; bs.Color = Lib.Accent end)
           tb.FocusLost:Connect(function()
             bs.Transparency = 0.8; bs.Color = LINE
             if o.Callback then pcall(o.Callback, tb.Text) end
@@ -605,11 +612,11 @@ function Lib:CreateWindow(cfg)
         function G:CreateDropdown(o)
           local _, right = row(holderF, o.Name, o.Description)
           local b = new("TextButton", { Size = UDim2.fromOffset(60, 20), BackgroundColor3 = LINE,
-            BackgroundTransparency = 0.92, Text = "Select ▾", Font = Enum.Font.GothamBold, TextSize = 9,
+            BackgroundTransparency = 0.92, Text = "Select v", Font = Enum.Font.GothamBold, TextSize = 9,
             TextColor3 = TXT, AutoButtonColor = false, BorderSizePixel = 0, Parent = right })
           corner(b, 7)
           local list = new("Frame", { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
-            BackgroundColor3 = BG2, Visible = false, BorderSizePixel = 0, Parent = holderF })
+            BackgroundColor3 = BG2, Visible = false, BorderSizePixel = 0, ZIndex = 6, Parent = holderF })
           corner(list, 8); pad(list, 3, 4)
           new("UIListLayout", { Padding = UDim.new(0, 2), Parent = list })
           b.MouseButton1Click:Connect(function() list.Visible = not list.Visible end)
@@ -618,22 +625,22 @@ function Lib:CreateWindow(cfg)
             local ob = new("TextButton", { Size = UDim2.new(1, 0, 0, 18), BackgroundTransparency = 1,
               Text = tostring(opt), Font = Enum.Font.Gotham, TextSize = 9,
               TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = TXT,
-              AutoButtonColor = false, Parent = list })
-            ob.MouseEnter:Connect(function() ob.TextColor3 = self.Accent end)
+              AutoButtonColor = false, ZIndex = 6, Parent = list })
+            ob.MouseEnter:Connect(function() ob.TextColor3 = Lib.Accent end)
             ob.MouseLeave:Connect(function() ob.TextColor3 = TXT end)
             ob.MouseButton1Click:Connect(function()
               current = opt
-              b.Text = tostring(opt) .. " ▾"
+              b.Text = tostring(opt) .. " v"
               list.Visible = false
               queueSave()
               if o.Callback then pcall(o.Callback, opt) end
             end)
           end
-          if current then b.Text = tostring(current) .. " ▾" end
+          if current then b.Text = tostring(current) .. " v" end
           local id = wid(o.Name)
           STATE[#STATE + 1] = { id = id, get = function() return current end,
-            set = function(v) current = v; b.Text = tostring(v) .. " ▾" end }
-          return { Set = function(t) current = t; b.Text = tostring(t) .. " ▾" end,
+            set = function(v) current = v; b.Text = tostring(v) .. " v" end }
+          return { Set = function(t) current = t; b.Text = tostring(t) .. " v" end,
             Get = function() return current end, Id = id }
         end
 
@@ -653,7 +660,7 @@ function Lib:CreateWindow(cfg)
           b.MouseButton1Click:Connect(function()
             if waiting then return end
             waiting = true
-            b.Text, b.TextColor3, b.BackgroundColor3 = "...", INK, self.Accent
+            b.Text, b.TextColor3, b.BackgroundColor3 = "...", INK, Lib.Accent
             local c
             c = UIS.InputBegan:Connect(function(i, gp)
               if gp or not waiting then return end
@@ -673,13 +680,13 @@ function Lib:CreateWindow(cfg)
 
         function G:CreateColorPicker(o)
           local _, right = row(holderF, o.Name, o.Description)
-          local cur = o.Default or self.Accent
+          local cur = o.Default or Lib.Accent
           local sw = new("TextButton", { Size = UDim2.fromOffset(20, 20), BackgroundColor3 = cur,
             Text = "", AutoButtonColor = false, BorderSizePixel = 0, Parent = right })
           corner(sw, 6); stroke(sw, LINE, 1, 0.6)
 
           local popup = new("Frame", { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
-            BackgroundColor3 = BG2, Visible = false, BorderSizePixel = 0, Parent = holderF })
+            BackgroundColor3 = BG2, Visible = false, BorderSizePixel = 0, ZIndex = 6, Parent = holderF })
           corner(popup, 8); pad(popup, 5, 5)
           new("UIListLayout", { Padding = UDim.new(0, 4), Parent = popup })
 
@@ -700,7 +707,7 @@ function Lib:CreateWindow(cfg)
 
           for _, col in ipairs(SWATCHES) do
             local sb = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = col,
-              Text = "", AutoButtonColor = false, BorderSizePixel = 0, Parent = grid })
+              Text = "", AutoButtonColor = false, BorderSizePixel = 0, ZIndex = 6, Parent = grid })
             corner(sb, 5)
             sb.MouseButton1Click:Connect(function() apply(col) end)
           end
