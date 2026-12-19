@@ -1,7 +1,8 @@
 # Nebula Hub
 
 One loader, 17 modules, one worker. Keys are issued in a single press and bind to
-the first device that uses them.
+the first device that uses them. Every feature is labelled verified or best
+effort on the public board, and every label can be reported broken.
 
 ## Deploy order
 
@@ -26,7 +27,7 @@ Keyless mode: set `const KEYLESS = true` in `worker.js` and re-deploy.
 
 | Route | Method | Bucket | Cache | Notes |
 | --- | --- | --- | --- | --- |
-| `/` `/index.html` | GET | `asset` | 300s | Status page, per-game board |
+| `/` `/index.html` | GET | `asset` | 300s | Status page, support board, report form |
 | `/loader.lua` | GET | `loader` | 300s | Never 429s; a 429 body breaks `loadstring` |
 | `/ui.lua` | GET | `loader` | 300s | Interface library |
 | `/registry.lua` | GET | `loader` | 300s | Feature registry |
@@ -35,14 +36,28 @@ Keyless mode: set `const KEYLESS = true` in `worker.js` and re-deploy.
 | `/api/version` | GET | — | — | Reports KV or repo source per asset |
 | `/api/claim` | POST | `claim` | — | Issues a 24h key |
 | `/api/validate` | POST | `validate` | — | Binds HWID on first use |
+| `/api/report` | POST | `report` | — | `{game, features[], note}`, kept 30 days |
 | `/api/admin/generate` | POST | `admin` | — | Bearer token, up to 200 keys |
 | `/api/admin/stats` | GET | `admin` | — | Samples 1000 keys |
+| `/api/admin/reports` | GET | `admin` | — | Newest first, 200 max |
+| `/api/admin/reports` | DELETE | `admin` | — | Clears every report |
 | `/api/admin/loader` `/ui` `/registry` | POST | `admin` | — | Pushes an asset into KV |
 | `/api/admin/icon` | POST | `admin` | — | `?id=slug`, PNG body |
 | `/api/admin/icons` | GET | `admin` | — | Lists KV icon ids |
 
 Buckets are defined in `POLICY`. Each has a burst window, a sustained hourly
-window and a lockout that is written on breach.
+window and a lockout written on breach. `report` allows 10 bursts and 40 an hour
+per IP, which is enough for a real session and cheap to abuse.
+
+## Reports
+
+`POST /api/report` accepts a game slug that must exist in `GAME_SLUGS`, up to 12
+feature names and a 500 character note. Records live under the `r:` prefix for 30
+days. Read them with `GET /api/admin/reports` (Ctrl+Shift+A on the page), clear
+with `DELETE`.
+
+A report is a signal, not a verdict. Treat three reports on one feature as
+permission to re-test and either fix it or demote it.
 
 ## Cache invalidation
 
@@ -51,8 +66,8 @@ to `/ui.lua` and `/registry.lua`, so a fresh execute always reads the current
 file. Two other paths bypass the cache:
 
 - `POST /api/admin/<asset>` deletes the cached entry for that asset.
-- `npx wrangler deploy` with a changed `VERSION` busts nothing by itself; bump
-  the client query or push through the admin route.
+- `npx wrangler deploy` alone busts nothing; bump the client query or push
+  through the admin route.
 
 ## Known fragile points
 
