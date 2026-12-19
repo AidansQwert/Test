@@ -1,10 +1,8 @@
 /**
- * Nebula Keys API v5.1 — Cloudflare Worker
+ * Nebula Keys API v5.2 — Cloudflare Worker
  * Bindings: KV "KEYS" | Secrets: ADMIN_TOKEN, TURNSTILE_SECRET (optional)
- * Deploy: wrangler deploy
- *
- * Serves: /api/* (key flow), /loader.lua (script, KV override → GitHub proxy),
- *         /assets/* (icon proxy from the repo)
+ * Routes: /api/* (key flow), /api/health, /api/version,
+ *         /loader.lua, /assets/* (KV first, repo second)
  */
 
 const CORS = {
@@ -15,20 +13,21 @@ const CORS = {
 };
 
 const REPO_RAW = "https://raw.githubusercontent.com/AidansQwert/Test/main/";
+const VERSION = "5.2";
 const KEY_TTL = 60 * 60 * 24;
 const SESSION_TTL = 60 * 30;
 const MIN_GAP = 8;
+const GRACE = 1500;               // ms of slack so a fast click never trips 425
 const TOTAL_STEPS = 3;
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
-/** per-route policy: burst + sustained + lockout */
 const POLICY = {
-  start:      { burst: 3,  burstTtl: 60,  sust: 12,  sustTtl: 3600, lock: 900 },
-  checkpoint: { burst: 12, burstTtl: 60,  sust: 60,  sustTtl: 3600, lock: 900 },
-  claim:      { burst: 4,  burstTtl: 60,  sust: 20,  sustTtl: 3600, lock: 900 },
-  validate:   { burst: 30, burstTtl: 60,  sust: 300, sustTtl: 3600, lock: 300 },
-  admin:      { burst: 10, burstTtl: 60,  sust: 100, sustTtl: 3600, lock: 600 },
-  asset:      { burst: 120, burstTtl: 60, sust: 1200, sustTtl: 3600, lock: 120 }
+  start:      { burst: 6,   burstTtl: 60, sust: 30,   sustTtl: 3600, lock: 120 },
+  checkpoint: { burst: 20,  burstTtl: 60, sust: 120,  sustTtl: 3600, lock: 300 },
+  claim:      { burst: 8,   burstTtl: 60, sust: 40,   sustTtl: 3600, lock: 300 },
+  validate:   { burst: 60,  burstTtl: 60, sust: 600,  sustTtl: 3600, lock: 120 },
+  admin:      { burst: 15,  burstTtl: 60, sust: 150,  sustTtl: 3600, lock: 300 },
+  asset:      { burst: 120, burstTtl: 60, sust: 1200, sustTtl: 3600, lock: 60 }
 };
 
 const json = (o, s = 200, extra = {}) =>
@@ -42,17 +41,14 @@ function genKey() {
   return [block(), block(), block(), block()].join("-");
 }
 
-/** null when allowed, else { retryAfter, reason } */
 async function guard(env, route, ip) {
   const p = POLICY[route];
   if (!p) return null;
-
   const lockKey = `lock:${route}:${ip}`;
   const lock = await env.KEYS.get(lockKey);
   if (lock) return { retryAfter: Math.max(1, +lock || p.lock), reason: "locked_out" };
 
-  const burstKey = `b:${route}:${ip}`;
-  const sustKey = `s:${route}:${ip}`;
+  const burstKey = `b:${route}:${ip}`, sustKey = `s:${route}:${ip}`;
   const burst = +(await env.KEYS.get(burstKey)) || 0;
   const sust = +(await env.KEYS.get(sustKey)) || 0;
 
@@ -64,16 +60,14 @@ async function guard(env, route, ip) {
     await env.KEYS.put(lockKey, String(p.sustTtl), { expirationTtl: p.sustTtl });
     return { retryAfter: p.sustTtl, reason: "sustained_exceeded" };
   }
-
   await env.KEYS.put(burstKey, String(burst + 1), { expirationTtl: p.burstTtl });
   await env.KEYS.put(sustKey, String(sust + 1), { expirationTtl: p.sustTtl });
   return null;
 }
 
-const limited = (g, extra = {}) => json(
-  { error: g.reason === "locked_out" ? "Too many requests, locked out" : "Rate limit reached", reason: g.reason },
-  429,
-  { "Retry-After": String(g.retryAfter), ...extra }
+const limited = g => json(
+  { error: g.reason === "locked_out" ? "Locked out, try again shortly" : "Rate limit reached", reason: g.reason },
+  429, { "Retry-After": String(g.retryAfter) }
 );
 
 async function verifyTurnstile(env, token, ip) {
@@ -88,24 +82,20 @@ async function verifyTurnstile(env, token, ip) {
   return (await r.json()).success === true;
 }
 
-const isAdmin = (req, env) =>
-  env.ADMIN_TOKEN && req.headers.get("Authorization") === "Bearer " + env.ADMIN_TOKEN;
+const isAdmin = (req, env) => env.ADMIN_TOKEN && req.headers.get("Authorization") === "Bearer " + env.ADMIN_TOKEN;
 
-/** proxy a repo file through the edge cache */
-async function proxyFile(req, env, file, type, ttl) {
+/** KV first, repo second, edge cached */
+async function serveFile(req, env, kvKey, file, type, ttl) {
   const cache = caches.default;
   const hit = await cache.match(req);
   if (hit) return hit;
 
-  let body = null;
-  if (file === "loader.lua") body = await env.KEYS.get("loader");
-
+  let body = await env.KEYS.get(kvKey, "arrayBuffer");
   if (!body) {
     const r = await fetch(REPO_RAW + file).catch(() => null);
     if (!r || !r.ok) return new Response("Not found", { status: 404, headers: CORS });
-    body = await r.text();
+    body = await r.arrayBuffer();
   }
-
   const res = new Response(body, {
     headers: { "Content-Type": type, "Cache-Control": `public, max-age=${ttl}`, ...CORS }
   });
@@ -114,27 +104,36 @@ async function proxyFile(req, env, file, type, ttl) {
 }
 
 export default {
-  async fetch(req, env, ctx) {
+  async fetch(req, env) {
     const url = new URL(req.url);
     const p = url.pathname;
     if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
     const ip = ipOf(req);
 
-    /* ---------- static ---------- */
-    if (p === "/api/health") return json({ ok: true, ts: Date.now() });
+    /* ---------- health & version ---------- */
+    if (p === "/api/health") {
+      const t0 = Date.now();
+      let kv = "ok";
+      try { await env.KEYS.get("meta:ping"); } catch { kv = "down"; }
+      return json({ ok: kv === "ok", kv, latencyMs: Date.now() - t0, version: VERSION, ts: Date.now() });
+    }
+    if (p === "/api/version") {
+      const kvLoader = !!(await env.KEYS.get("loader"));
+      return json({ version: VERSION, loaderSource: kvLoader ? "kv" : "repo", ts: Date.now() });
+    }
 
+    /* ---------- static ---------- */
     if (p === "/loader.lua") {
       const g = await guard(env, "asset", ip);
       if (g) return limited(g);
-      return proxyFile(req, env, "loader.lua", "text/plain; charset=utf-8", 300);
+      return serveFile(req, env, "loader", "loader.lua", "text/plain; charset=utf-8", 300);
     }
-
     if (p.startsWith("/assets/")) {
       const g = await guard(env, "asset", ip);
       if (g) return limited(g);
       const name = p.slice(8);
       if (!/^[a-z0-9_-]+\.png$/.test(name)) return new Response("Bad asset", { status: 400, headers: CORS });
-      return proxyFile(req, env, "assets/" + name, "image/png", 86400);
+      return serveFile(req, env, "icon:" + name.replace(/\.png$/, ""), "assets/" + name, "image/png", 86400);
     }
 
     /* ---------- start ---------- */
@@ -152,11 +151,11 @@ export default {
       if (g) return limited(g);
       const { sessionId, index, token } = await req.json().catch(() => ({}));
       const raw = await env.KEYS.get("s:" + sessionId);
-      if (!raw) return json({ error: "Session expired, start over" }, 410);
+      if (!raw) return json({ error: "Session expired, restarting", reason: "no_session" }, 410);
       const s = JSON.parse(raw);
-      if (index !== s.step) return json({ error: "Wrong checkpoint order" }, 409);
-      if (Date.now() - s.t < MIN_GAP * 1000) return json({ error: "Too fast, wait for the timer" }, 425);
-      if (!(await verifyTurnstile(env, token, ip))) return json({ error: "Verification failed" }, 403);
+      if (index !== s.step) return json({ error: "Out of order", reason: "order", step: s.step }, 409);
+      if (Date.now() - s.t < MIN_GAP * 1000 - GRACE) return json({ error: "Too fast", reason: "too_fast" }, 425);
+      if (!(await verifyTurnstile(env, token, ip))) return json({ error: "Verification failed", reason: "turnstile" }, 403);
       s.step++; s.t = Date.now();
       await env.KEYS.put("s:" + sessionId, JSON.stringify(s), { expirationTtl: SESSION_TTL });
       return json({ ok: true, step: s.step });
@@ -168,11 +167,10 @@ export default {
       if (g) return limited(g);
       const { sessionId } = await req.json().catch(() => ({}));
       const raw = await env.KEYS.get("s:" + sessionId);
-      if (!raw) return json({ error: "Session expired" }, 410);
+      if (!raw) return json({ error: "Session expired, restarting", reason: "no_session" }, 410);
       const s = JSON.parse(raw);
-      if (s.step < TOTAL_STEPS) return json({ error: "Checkpoints incomplete" }, 409);
-      const key = genKey();
-      const exp = Date.now() + KEY_TTL * 1000;
+      if (s.step < TOTAL_STEPS) return json({ error: "Checkpoints incomplete", reason: "incomplete", step: s.step }, 409);
+      const key = genKey(), exp = Date.now() + KEY_TTL * 1000;
       await env.KEYS.put("k:" + key, JSON.stringify({ hwid: null, exp, created: Date.now() }), { expirationTtl: KEY_TTL });
       await env.KEYS.delete("s:" + sessionId);
       return json({ key, expiresAt: exp });
@@ -227,14 +225,31 @@ export default {
       return json({ active, bound, expired, sampled: list.keys.length, truncated: !!list.cursor });
     }
 
-    /* ---------- admin: push loader to KV (private repos) ---------- */
     if (p === "/api/admin/loader" && req.method === "POST") {
       if (!isAdmin(req, env)) return json({ error: "Unauthorized" }, 401);
       const body = await req.text();
       if (!body || body.length < 200) return json({ error: "Body too short" }, 400);
       await env.KEYS.put("loader", body);
       await caches.default.delete(new URL("/loader.lua", url).toString());
-      return json({ ok: true, bytes: body.length });
+      return json({ ok: true, bytes: body.length, version: VERSION });
+    }
+
+    /** upload one icon: POST /api/admin/icon?id=bloxfruits  (body = raw PNG) */
+    if (p === "/api/admin/icon" && req.method === "POST") {
+      if (!isAdmin(req, env)) return json({ error: "Unauthorized" }, 401);
+      const id = (url.searchParams.get("id") || "").toLowerCase();
+      if (!/^[a-z0-9_-]+$/.test(id)) return json({ error: "Bad id" }, 400);
+      const buf = await req.arrayBuffer();
+      if (buf.byteLength < 200) return json({ error: "Image too small" }, 400);
+      await env.KEYS.put("icon:" + id, buf);
+      await caches.default.delete(new URL(`/assets/${id}.png`, url).toString());
+      return json({ ok: true, id, bytes: buf.byteLength });
+    }
+
+    if (p === "/api/admin/icons" && req.method === "GET") {
+      if (!isAdmin(req, env)) return json({ error: "Unauthorized" }, 401);
+      const list = await env.KEYS.list({ prefix: "icon:", limit: 1000 });
+      return json({ ids: list.keys.map(k => k.name.slice(5)), truncated: !!list.cursor });
     }
 
     return json({ error: "Not found" }, 404);
