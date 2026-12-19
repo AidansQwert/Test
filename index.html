@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Nebula — One Loader, Every Game</title>
-<meta name="description" content="One press, 17 modules, v7.1. Grab a 24h HWID-bound key, one loader for every supported game, with a public support board and break reports.">
+<meta name="description" content="One press, 17 modules, v7.2. Grab a 24h HWID-bound key, one loader for every supported game, with a public support board and severity-tagged break reports.">
 <style>
 :root{--bg:#0a0b0d;--bg2:#101215;--card:#14171b;--line:#22262c;--txt:#e9edf2;--dim:#8b949f;--accent:#c9ff57;--ok:#4ade80;--warn:#fbbf24;--bad:#f87171;--radius:14px;--max:1080px}
 html[data-theme="light"]{--bg:#f6f7f4;--bg2:#fff;--card:#fff;--line:#e2e5e0;--txt:#14171a;--dim:#5f6773}
@@ -65,6 +65,12 @@ section{padding:56px 0;border-bottom:1px solid var(--line)}
 .rpbtn{align-self:flex-start;background:none;border:1px solid var(--line);color:var(--dim);border-radius:8px;font-size:11px;font-weight:700;padding:5px 10px;cursor:pointer;transition:.15s}
 .rpbtn:hover{color:var(--txt);border-color:var(--bad)}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--dim);margin-top:14px}
+.sev{display:flex;gap:6px;margin-top:10px}
+.sev button{flex:1;border:1px solid var(--line);background:var(--bg2);color:var(--dim);border-radius:8px;padding:7px;font-size:12px;font-weight:700;cursor:pointer}
+.sev button.on{color:#0a0b0d;border-color:transparent}
+.sev button[data-s="low"].on{background:var(--ok)}
+.sev button[data-s="medium"].on{background:var(--warn)}
+.sev button[data-s="high"].on{background:var(--bad);color:#fff}
 pre{background:var(--bg2);border:1px solid var(--line);border-radius:11px;padding:14px;overflow:auto;font-size:12px;margin-top:16px}
 details{border:1px solid var(--line);border-radius:11px;padding:14px 16px;background:var(--card);margin-top:9px}
 details summary{cursor:pointer;font-weight:650;font-size:14px}details p{margin-top:10px;font-size:13px;color:var(--dim)}
@@ -94,9 +100,9 @@ footer{padding:30px 0;font-size:12px;color:var(--dim);display:flex;gap:14px;flex
 <div class="wrap hero">
   <div class="hero-grid">
     <div>
-      <div class="pill">One press · <b id="ver">17</b> modules · <span class="dim">v7.1</span></div>
+      <div class="pill">One press · <b id="ver">17</b> modules · <span class="dim">v7.2</span></div>
       <h1>One press.<br>The script knows <em>your game.</em></h1>
-      <p class="lede">No checkpoints, no timers. Every module is labelled verified or best effort, and every label can be reported broken in two clicks.</p>
+      <p class="lede">No checkpoints, no timers. Every module is labelled verified or best effort, and every label can be reported broken with a severity.</p>
       <div class="actions">
         <a class="btn" href="#key">Get a Key</a>
         <a class="btn ghost" href="#board">Read the support board</a>
@@ -147,7 +153,7 @@ loadstring(game:HttpGet("https://test.sharpscrutal.workers.dev/loader.lua"))()</
     <div class="eyebrow">03 — FAQ</div>
     <h2>Questions, <em>answered</em></h2>
     <details><summary>Why are some features "best effort"?</summary><p>They click a button by its text or read a folder by its name. When a developer renames either, the module stops until the registry is updated. Verified features do not depend on names.</p></details>
-    <details><summary>What happens after I report something?</summary><p>The report lands in the worker KV with the game, the features you picked and your note. It stays 30 days and shows up under Admin → Reports, newest first.</p></details>
+    <details><summary>What do the severity levels mean?</summary><p><b>High</b> is a feature that never worked or crashes the client. <b>Medium</b> is a feature that worked before and stopped. <b>Low</b> is a nuisance such as a wrong label or a missing description. Reports stay 30 days.</p></details>
     <details><summary>My game is not listed</summary><p>Universal mode still runs: speed, jump, fly, ESP, noclip, fullbright, rejoin, server hop, anti-AFK.</p></details>
     <details><summary>Can I hide the interface?</summary><p>Yes. The topbar button, the floating bubble and RightShift all toggle it.</p></details>
   </div>
@@ -159,8 +165,11 @@ loadstring(game:HttpGet("https://test.sharpscrutal.workers.dev/loader.lua"))()</
 <div class="modal" id="report">
   <div class="panel">
     <h3 id="rTitle">Report a broken feature</h3>
-    <p class="dim" style="font-size:12px;margin-top:6px">Pick what broke. Reports stay 30 days.</p>
+    <p class="dim" style="font-size:12px;margin-top:6px">Pick what broke and how bad it is. Reports stay 30 days.</p>
     <div class="chips" id="rChips" style="margin-top:12px"></div>
+    <div class="sev" id="rSev">
+      <button data-s="low">Low</button><button data-s="medium" class="on">Medium</button><button data-s="high">High</button>
+    </div>
     <textarea id="rNote" placeholder="What happened? (optional, 400 chars)" maxlength="400"></textarea>
     <div class="row"><button class="btn" id="rSend">Send report</button><button class="btn ghost" id="rCancel">Cancel</button></div>
     <div class="out" id="rOut"></div>
@@ -173,7 +182,8 @@ loadstring(game:HttpGet("https://test.sharpscrutal.workers.dev/loader.lua"))()</
     <p class="dim" style="font-size:12px;margin:6px 0 12px">Bearer token, kept in this tab only.</p>
     <input id="aTok" placeholder="ADMIN_TOKEN" type="password">
     <div class="row"><button class="btn" id="aGen">Generate 10</button><button class="btn ghost" id="aStats">Stats</button></div>
-    <div class="row"><button class="btn ghost" id="aReports">Reports</button><button class="btn ghost" id="aClear">Clear reports</button></div>
+    <div class="row"><button class="btn ghost" id="aReports">All reports</button><button class="btn ghost" id="aHigh">High only</button></div>
+    <div class="row"><button class="btn ghost" id="aClear">Clear reports</button></div>
     <div class="row"><input id="aIconId" placeholder="icon id, e.g. bloxfruits" style="flex:1"><button class="btn ghost" id="aIcon">Upload</button></div>
     <input type="file" id="aFile" accept="image/png">
     <div class="out" id="aOut"></div>
@@ -225,7 +235,7 @@ const CFG = {
   ]
 };
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
-const LS = { key: "nk_v10", theme: "nk_theme" };
+const LS = { key: "nk_v11", theme: "nk_theme" };
 const LEVEL = { deep: ["Deep support", "deep"], mixed: ["Mixed", "mixed"], thin: ["Thin", "thin"] };
 
 let S = { key: "", exp: 0 };
@@ -317,18 +327,24 @@ $$("#chips .chip").forEach(c => c.onclick = () => {
 });
 
 /* report */
-let reportGame = null;
+let reportGame = null, severity = "medium";
 function openReport(id) {
   const g = CFG.GAMES.find(x => x.id === id);
   if (!g) return;
   reportGame = g;
+  severity = "medium";
   $("#rTitle").textContent = "Report: " + g.name;
   $("#rOut").textContent = "";
   $("#rNote").value = "";
   $("#rChips").innerHTML = g.fx.map(([n], i) => `<button class="chip" data-f="${i}">${n}</button>`).join("");
   $$("#rChips .chip").forEach(c => c.onclick = () => c.classList.toggle("on"));
+  $$("#rSev button").forEach(b => b.classList.toggle("on", b.dataset.s === "medium"));
   $("#report").classList.add("on");
 }
+$$("#rSev button").forEach(b => b.onclick = () => {
+  severity = b.dataset.s;
+  $$("#rSev button").forEach(x => x.classList.toggle("on", x === b));
+});
 $("#rCancel").onclick = () => $("#report").classList.remove("on");
 $("#report").onclick = e => { if (e.target.id === "report") $("#report").classList.remove("on"); };
 $("#rSend").onclick = async () => {
@@ -336,8 +352,8 @@ $("#rSend").onclick = async () => {
   if (!picked.length) return $("#rOut").textContent = "Pick at least one feature.";
   $("#rSend").disabled = true;
   try {
-    const r = await api("/api/report", { game: reportGame.id, features: picked, note: $("#rNote").value });
-    $("#rOut").textContent = "Sent. Reference " + r.id;
+    const r = await api("/api/report", { game: reportGame.id, features: picked, severity, note: $("#rNote").value });
+    $("#rOut").textContent = `Sent as ${r.severity}. Reference ${r.id}`;
     toast("Report sent");
     setTimeout(() => $("#report").classList.remove("on"), 1200);
   } catch (e) {
@@ -361,19 +377,25 @@ const adminReq = (path, body, method) => fetch(CFG.API + path, {
   body: body ? JSON.stringify(body) : undefined
 }).then(async r => { const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || ("HTTP " + r.status)); return d; });
 
+const showReports = async sev => {
+  try {
+    const d = await adminReq("/api/admin/reports" + (sev ? "?severity=" + sev : ""));
+    const counts = `high ${d.counts.high} · medium ${d.counts.medium} · low ${d.counts.low} · total ${d.total}`;
+    adminOut(d.count
+      ? counts + "\n\n" + d.reports.map(r =>
+        `[${r.severity.toUpperCase()}] ${new Date(r.at).toLocaleString()} · ${r.game}\n  ${r.features.join(", ")}${r.note ? "\n  " + r.note : ""}`
+      ).join("\n\n")
+      : counts + "\n\nNo reports");
+  } catch (e) { adminOut(e.message); }
+};
+
 $("#aTok").value = adm.tok;
 $("#aTok").oninput = e => { adm.tok = e.target.value.trim(); sessionStorage.setItem("nk_adm", adm.tok); };
 $("#aGen").onclick = async () => { try { adminOut((await adminReq("/api/admin/generate", { count: 10 })).keys.join("\n")); } catch (e) { adminOut(e.message); } };
 $("#aStats").onclick = async () => { try { adminOut(await adminReq("/api/admin/stats")); } catch (e) { adminOut(e.message); } };
-$("#aReports").onclick = async () => {
-  try {
-    const d = await adminReq("/api/admin/reports");
-    adminOut(d.count ? d.reports.map(r => `${new Date(r.at).toLocaleString()} · ${r.game} · ${r.features.join(", ")}${r.note ? "\n  " + r.note : ""}`).join("\n\n") : "No reports");
-  } catch (e) { adminOut(e.message); }
-};
-$("#aClear").onclick = async () => {
-  try { adminOut(await adminReq("/api/admin/reports", null, "DELETE")); } catch (e) { adminOut(e.message); }
-};
+$("#aReports").onclick = () => showReports();
+$("#aHigh").onclick = () => showReports("high");
+$("#aClear").onclick = async () => { try { adminOut(await adminReq("/api/admin/reports", null, "DELETE")); } catch (e) { adminOut(e.message); } };
 $("#aIcon").onclick = async () => {
   const id = $("#aIconId").value.trim().toLowerCase(), f = $("#aFile").files[0];
   if (!id || !f) return adminOut("Need an id and a PNG");
