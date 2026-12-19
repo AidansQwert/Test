@@ -1,7 +1,7 @@
 /**
- * Nebula Keys API v7.0 — Cloudflare Worker
+ * Nebula Keys API v7.1 — Cloudflare Worker
  * Binding: KV | Secret: ADMIN_TOKEN | Optional: TURNSTILE_SECRET
- * POST /api/claim issues a key immediately.
+ * POST /api/claim issues a key immediately. POST /api/report files a break report.
  * /loader.lua, /ui.lua and /registry.lua serve assets on the loader bucket.
  */
 
@@ -13,8 +13,9 @@ const CORS = {
 };
 
 const REPO_RAW = "https://raw.githubusercontent.com/AidansQwert/Test/main/";
-const VERSION = "7.0";
+const VERSION = "7.1";
 const KEY_TTL = 60 * 60 * 24;
+const REPORT_TTL = 60 * 60 * 24 * 30;
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
 const ICON_PID = {
@@ -26,12 +27,15 @@ const ICON_PID = {
   bluelock: 18691926863
 };
 
+const GAME_SLUGS = new Set([...Object.keys(ICON_PID), "universal"]);
+
 const POLICY = {
   claim:    { burst: 3,   burstTtl: 60, sust: 12,   sustTtl: 3600, lock: 90 },
   validate: { burst: 60,  burstTtl: 60, sust: 600,  sustTtl: 3600, lock: 120 },
   admin:    { burst: 15,  burstTtl: 60, sust: 150,  sustTtl: 3600, lock: 300 },
   loader:   { burst: 120, burstTtl: 60, sust: 1200, sustTtl: 3600, lock: 30 },
-  asset:    { burst: 600, burstTtl: 60, sust: 6000, sustTtl: 3600, lock: 30 }
+  asset:    { burst: 600, burstTtl: 60, sust: 6000, sustTtl: 3600, lock: 30 },
+  report:   { burst: 10,  burstTtl: 60, sust: 40,   sustTtl: 3600, lock: 120 }
 };
 
 const json = (o, s = 200, extra = {}) =>
@@ -202,6 +206,42 @@ async function handle(req, env) {
       return json({ valid: false, reason: "hwid_mismatch" });
     }
     return json({ valid: true, expiresAt: d.exp });
+  }
+
+  if (p === "/api/report" && req.method === "POST") {
+    const g = await guard(env, "report", ip);
+    if (g) return limited(g);
+    const body = await req.json().catch(() => ({}));
+    const game = String(body.game || "").toLowerCase();
+    if (!GAME_SLUGS.has(game)) return json({ error: "Unknown game" }, 400);
+    const features = Array.isArray(body.features)
+      ? body.features.slice(0, 12).map(f => String(f).slice(0, 60))
+      : [];
+    if (!features.length) return json({ error: "Pick at least one feature" }, 400);
+    const note = String(body.note || "").slice(0, 500);
+    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const record = { game, features, note, ip: ip.slice(0, 24), version: VERSION, at: Date.now() };
+    await env.KV.put("r:" + id, JSON.stringify(record), { expirationTtl: REPORT_TTL });
+    return json({ ok: true, id });
+  }
+
+  if (p === "/api/admin/reports" && req.method === "GET") {
+    if (!isAdmin(req, env)) return json({ error: "Unauthorized" }, 401);
+    const list = await env.KV.list({ prefix: "r:", limit: 200 });
+    const reports = [];
+    for (const item of list.keys) {
+      const raw = await env.KV.get(item.name);
+      if (raw) reports.push(JSON.parse(raw));
+    }
+    reports.sort((a, b) => b.at - a.at);
+    return json({ reports, count: reports.length, truncated: !!list.cursor });
+  }
+
+  if (p === "/api/admin/reports" && req.method === "DELETE") {
+    if (!isAdmin(req, env)) return json({ error: "Unauthorized" }, 401);
+    const list = await env.KV.list({ prefix: "r:", limit: 200 });
+    for (const item of list.keys) await env.KV.delete(item.name);
+    return json({ ok: true, cleared: list.keys.length });
   }
 
   if (p === "/api/admin/generate" && req.method === "POST") {
