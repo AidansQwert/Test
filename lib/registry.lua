@@ -102,7 +102,7 @@ return function(CTX)
   --================ deep module: Sniper Arena =================
   local sniper = {
     id = "sniperarena", label = "Sniper Arena", names = { "sniper arena", "sniper" },
-    placeIds = { 13557707560 },
+    placeIds = { 1224466571577717 },
     note = "Deep module. Aim maths, ESP and recoil are fully client-side. Bone selection and prediction change the aim vector, not the camera.",
     features = {
       T("Aimbot", "Locks onto the selected bone", "v", function(on)
