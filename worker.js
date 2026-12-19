@@ -1,5 +1,5 @@
 /**
- * Nebula Keys API v6.1 — Cloudflare Worker
+ * Nebula Keys API v6.2 — Cloudflare Worker
  * Binding: KV | Secret: ADMIN_TOKEN | Optional: TURNSTILE_SECRET
  * No checkpoints: POST /api/claim issues a key immediately.
  */
@@ -12,7 +12,7 @@ const CORS = {
 };
 
 const REPO_RAW = "https://raw.githubusercontent.com/AidansQwert/Test/main/";
-const VERSION = "6.1";
+const VERSION = "6.2";
 const KEY_TTL = 60 * 60 * 24;
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
@@ -30,7 +30,8 @@ const POLICY = {
   claim:    { burst: 3,   burstTtl: 60, sust: 12,   sustTtl: 3600, lock: 90 },
   validate: { burst: 60,  burstTtl: 60, sust: 600,  sustTtl: 3600, lock: 120 },
   admin:    { burst: 15,  burstTtl: 60, sust: 150,  sustTtl: 3600, lock: 300 },
-  asset:    { burst: 150, burstTtl: 60, sust: 1500, sustTtl: 3600, lock: 60 }
+  loader:   { burst: 120, burstTtl: 60, sust: 1200, sustTtl: 3600, lock: 30 },
+  asset:    { burst: 600, burstTtl: 60, sust: 6000, sustTtl: 3600, lock: 30 }
 };
 
 const json = (o, s = 200, extra = {}) =>
@@ -136,12 +137,12 @@ async function handle(req, env) {
     return text("index.html missing from repo", 500);
   }
 
+  // counted but never blocked: a 429 JSON body makes loadstring return nil
   if (p === "/loader.lua") {
-    const g = await guard(env, "asset", ip);
-    if (g) return limited(g);
+    await guard(env, "loader", ip);
     const res = await serveFile(req, env, "loader", "loader.lua", "text/plain; charset=utf-8", 300);
     if (res) return res;
-    return text("loader.lua missing from repo", 500);
+    return text("-- loader.lua missing from repo", 500);
   }
 
   if (p.startsWith("/assets/")) {
